@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PLUSCO｜MCN 达人仪表盘（原型）</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root{
+      --bg:#0b0c10; --panel:#12141a; --muted:#a3acb9; --fg:#e8ecf1; --accent:#4f8cff; --accent2:#22c55e;
+      --card:#161a22; --chip:#1b2030; --warn:#f59e0b; --danger:#ef4444; --ok:#10b981;
+      --radius:16px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:linear-gradient(180deg,#0a0b10,#0d1117 60%,#0a0b10);color:var(--fg)}
+    .app{display:grid;grid-template-rows:64px 1fr;min-height:100vh}
+    header{display:flex;align-items:center;gap:16px;padding:0 20px;border-bottom:1px solid #1d2330;background:rgba(13,17,23,.8);backdrop-filter:blur(8px);position:sticky;top:0;z-index:10}
+    header .logo{display:flex;align-items:center;gap:10px;font-weight:700}
+    header .logo .dot{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+    header nav{margin-left:auto;display:flex;gap:12px}
+    .chip{background:var(--chip);color:#cdd6e3;border:1px solid #20283a;padding:8px 10px;border-radius:10px;display:flex;align-items:center;gap:8px}
+
+    .layout{display:grid;grid-template-columns:280px 1fr 360px;gap:16px;padding:16px}
+    .panel{background:var(--panel);border:1px solid #1d2330;border-radius:var(--radius);}
+    .left{padding:14px}
+    .left h3{margin:6px 0 12px 4px;font-size:14px;color:var(--muted);font-weight:600}
+    .search{position:relative;margin:6px 4px 12px}
+    .search input{width:100%;padding:10px 12px 10px 36px;border-radius:10px;border:1px solid #222a3b;background:#0e131b;color:#dfe6ee}
+    .search svg{position:absolute;left:10px;top:10px;opacity:.6}
+
+    .creator-list{display:grid;grid-template-columns:1fr;gap:8px;max-height:calc(100vh - 230px);overflow:auto;padding-right:4px}
+    .creator{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--card);border:1px solid #20283a;cursor:pointer;transition:border .2s,transform .06s}
+    .creator:hover{border-color:#2a3550}
+    .creator.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(79,140,255,.15) inset}
+    .avatar{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#1e2538,#0f1725);display:grid;place-items:center;color:#a8c1ff;font-weight:700;border:1px solid #262f46}
+    .creator .meta{display:flex;flex-direction:column;line-height:1.1}
+    .creator .meta .name{font-weight:600}
+    .creator .meta .sub{color:var(--muted);font-size:12px}
+
+    .main{display:grid;grid-template-rows:auto auto 1fr;gap:16px;padding:14px}
+    .filters{display:flex;flex-wrap:wrap;gap:10px}
+    .select{display:flex;gap:8px}
+    select{background:#0e131b;border:1px solid #20283a;color:#e2e9f3;border-radius:10px;padding:8px}
+
+    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .kpi{background:var(--card);border:1px solid #20283a;border-radius:14px;padding:12px}
+    .kpi h4{margin:0 0 6px;font-size:12px;color:#a9b2c3;font-weight:600}
+    .kpi .num{font-size:22px;font-weight:800;letter-spacing:.3px}
+    .kpi .delta{font-size:12px;margin-top:6px}
+    .delta.up{color:var(--ok)}.delta.down{color:var(--danger)}
+
+    .grid{display:grid;grid-template-columns:1.2fr 1fr;grid-auto-rows:330px;gap:12px}
+    .card{background:var(--card);border:1px solid #20283a;border-radius:14px;padding:12px;display:flex;flex-direction:column}
+    .card h4{margin:0 0 10px;font-size:14px;color:#cdd6e3}
+    .card .sub{margin-top:-6px;font-size:12px;color:var(--muted)}
+    .table{margin-top:8px;border-collapse:collapse;width:100%}
+    .table th,.table td{padding:8px;border-bottom:1px solid #1f2637;font-size:13px}
+    .table th{text-align:left;color:#9fb0c7}
+
+    .right{padding:14px;display:grid;grid-template-rows:auto auto 1fr;gap:12px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{background:linear-gradient(180deg,#1b2338,#141b2b);border:1px solid #27324a;color:#e8eef9;padding:10px 12px;border-radius:12px;font-weight:600;cursor:pointer}
+    .btn:hover{border-color:#33466e}
+    .hint{font-size:12px;color:var(--muted)}
+
+    .notice{padding:10px;border:1px dashed #2a3550;border-radius:12px;color:#9fb0c7;background:#0e131b}
+
+    /* modal */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);z-index:100}
+    .modal .box{width:min(560px,92vw);background:#0f1420;border:1px solid #26304a;border-radius:16px;padding:16px}
+    .modal .box h3{margin:0 0 10px}
+    .modal .box p{color:#b5c0d4}
+    .modal .box .row{display:flex;gap:8px;margin-top:12px}
+    .ghost{background:transparent;border:1px solid #2b3753}
+
+    /* responsive */
+    @media (max-width:1200px){
+      .layout{grid-template-columns:240px 1fr}
+      .right{grid-column:1/-1;grid-row:3;}
+      .grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo"><span class="dot"></span> PLUSCO｜MCN 仪表盘（原型）</div>
+    <div class="chip">时间范围
+      <select id="range">
+        <option value="7d">近7天</option>
+        <option value="30d">近30天</option>
+        <option value="90d" selected>近90天</option>
+      </select>
+    </div>
+    <div class="chip">平台
+      <select id="platform">
+        <option value="douyin" selected>抖音</option>
+        <option value="xhs">小红书</option>
+      </select>
+    </div>
+    <nav>
+      <div class="chip">数据源：<span id="sourceStatus">已连接</span></div>
+      <div class="chip">导出媒体包</div>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <!-- Left rail: creators -->
+    <aside class="panel left">
+      <h3>达人（示例 12 位，数据已脱敏）</h3>
+      <div class="search">
+        <input id="search" placeholder="搜索达人昵称…" />
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="#9fb0c7" stroke-width="2"/></svg>
+      </div>
+      <div id="creatorList" class="creator-list"></div>
+    </aside>
+
+    <!-- Main center -->
+    <main class="panel main">
+      <!-- KPIs -->
+      <div class="kpis">
+        <div class="kpi"><h4>粉丝总量</h4><div class="num" id="kpiFollowers">—</div><div class="delta" id="kpiFollowersDelta"></div></div>
+        <div class="kpi"><h4>播放</h4><div class="num" id="kpiViews">—</div><div class="delta" id="kpiViewsDelta"></div></div>
+        <div class="kpi"><h4>互动率</h4><div class="num" id="kpiEngagement">—</div><div class="delta" id="kpiEngagementDelta"></div></div>
+        <div class="kpi"><h4>完播率</h4><div class="num" id="kpiCompletion">—</div><div class="delta" id="kpiCompletionDelta"></div></div>
+      </div>
+
+      <!-- Charts & tables -->
+      <section class="grid">
+        <div class="card">
+          <h4>增长漏斗</h4>
+          <span class="sub">曝光 → 播放 → 互动 → 关注（数值已脱敏，仅用于演示）</span>
+          <canvas id="funnelChart" style="margin-top:8px;flex:1"></canvas>
+        </div>
+        <div class="card">
+          <h4>近14日趋势</h4>
+          <span class="sub">播放与互动（示例曲线）</span>
+          <canvas id="trendChart" style="margin-top:8px;flex:1"></canvas>
+        </div>
+        <div class="card" style="grid-column:1/-1">
+          <h4>内容 Top 5（示例）</h4>
+          <table class="table" id="topTable">
+            <thead>
+              <tr><th>标题</th><th>发布时间</th><th>播放</th><th>互动率</th><th>封面CTR</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right rail: actions -->
+    <aside class="panel right">
+      <div class="actions">
+        <button class="btn" data-action="attribution">数据归因</button>
+        <button class="btn" data-action="alert">预警</button>
+        <button class="btn" data-action="forecast">预测</button>
+      </div>
+      <div class="notice">这三个按钮为占位交互，用于演示“可点击并跳入功能”。后续可挂接到 /gen 或 /stats 类接口。</div>
+      <div class="hint">当前达人：<span id="currentCreator">—</span></div>
+    </aside>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal" id="modal">
+  <div class="box">
+    <h3 id="modalTitle">功能占位</h3>
+    <p id="modalDesc">这是一个演示用对话框。后续可以接入真实接口，并将选中的达人上下文一并传递。</p>
+    <div class="row">
+      <button class="btn ghost" id="closeModal">关闭</button>
+      <button class="btn" id="goMock">模拟执行</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // --- Load creators from external JSON (first 12) ---
+  let creators = [];
+
+
+  // simple deterministic mask: repeat a digit (3/6/9) to the same length
+  function maskNumber(n, seed){
+    const len = String(Math.round(n)).length;
+    const digits = ['3','6','9'];
+    const idx = (seed % digits.length);
+    return digits[idx].repeat(len);
+  }
+  function maskPercent(p, seed){
+    const base = [3,6,9][seed % 3];
+    return `${base}${(seed%2?'.3':'.9')}%`;
+  }
+  function deltaText(){
+    const up = Math.random()>.5; const v = (Math.random()*8+1).toFixed(1);
+    return {text: (up?'+':'-')+v+'% vs 上期', cls: up?'up':'down'}
+  }
+
+  // Render creator list
+  function renderCreators(list){
+    const $list = $('#creatorList').empty();
+    list.forEach((c,i)=>{
+      const $row = $(`<div class="creator" data-id="${c.id}">
+        <div class="avatar">${c.name.slice(0,1)}</div>
+        <div class="meta"><div class="name">${c.name}</div>
+          <div class="sub">粉丝≈${maskNumber(c.fans,i)} ｜ 播放≈${maskNumber(c.views,i)}</div></div>
+      </div>`);
+      $row.on('click',()=>selectCreator(c,i));
+      $list.append($row);
+    });
+  }
+
+  // Charts
+  let funnelChart, trendChart;
+  function setupCharts(){
+    const fctx = document.getElementById('funnelChart');
+    const tctx = document.getElementById('trendChart');
+    
+    funnelChart = new Chart(fctx, {
+      type: 'bar', 
+      data: {
+        labels: ['曝光','播放','互动','关注'], 
+        datasets: [{
+          label: '阶段量（脱敏）', 
+          data: [1,1,1,1]
+        }]
+      }, 
+      options: {
+        responsive: true, 
+        plugins: {
+          legend: {display: false}
+        }, 
+        scales: {
+          y: {display: false}
+        }
+      }
+    });
+    
+    trendChart = new Chart(tctx, {
+      type: 'line', 
+      data: {
+        labels: Array.from({length:14}, (_,i)=>`D${i+1}`), 
+        datasets: [
+          {
+            label: '播放（脱敏）', 
+            data: [], 
+            tension: .35, 
+            fill: false
+          }, 
+          {
+            label: '互动（脱敏）', 
+            data: [], 
+            tension: .35, 
+            fill: false
+          }
+        ]
+      }, 
+      options: {
+        responsive: true, 
+        plugins: {
+          legend: {
+            labels: {boxWidth: 10}
+          }
+        }
+      }
+    });
+  }
+
+  // Select creator -> update KPIs + charts + table
+  function selectCreator(c, seed){
+    $('.creator').removeClass('active');
+    $(`.creator[data-id="${c.id}"]`).addClass('active');
+    $('#currentCreator').text(c.name);
+
+    // KPIs masked
+    $('#kpiFollowers').text('≈'+maskNumber(c.fans,seed));
+    $('#kpiViews').text('≈'+maskNumber(c.views,seed));
+    $('#kpiEngagement').text(maskPercent(c.engagement*100,seed));
+    $('#kpiCompletion').text(maskPercent(c.completion*100,seed+1));
+    const d1=deltaText(), d2=deltaText(), d3=deltaText(), d4=deltaText();
+    $('#kpiFollowersDelta').attr('class','delta '+d1.cls).text(d1.text);
+    $('#kpiViewsDelta').attr('class','delta '+d2.cls).text(d2.text);
+    $('#kpiEngagementDelta').attr('class','delta '+d3.cls).text(d3.text);
+    $('#kpiCompletionDelta').attr('class','delta '+d4.cls).text(d4.text);
+
+    // Charts (create pseudo values then mask by order of magnitude only)
+    const expo = Math.max(c.views*1.6, 50000), play=c.views, inter=Math.round(play*c.engagement), follow=Math.round(inter*0.15);
+    const fdata = [expo, play, inter, follow].map((v,i)=> Number(String(Math.round(v)).replace(/\d/g, ['3','6','9'][ (seed+i)%3 ])) );
+    funnelChart.data.datasets[0].data = fdata; funnelChart.update();
+
+    const base = Math.round(c.views/14);
+    const trend1 = Array.from({length:14}, (_,i)=> base*(0.7+Math.sin((i+seed)/3)*0.15 + Math.random()*0.1));
+    const trend2 = trend1.map(v=> v*(c.engagement*0.8 + 0.02 + Math.random()*0.01));
+    // mask to repeated digits with similar magnitude
+    const maskSeq = (arr)=> arr.map((v,i)=> Number(String(Math.round(v)).replace(/\d/g, ['3','6','9'][ (seed+i)%3 ])) );
+    trendChart.data.datasets[0].data = maskSeq(trend1);
+    trendChart.data.datasets[1].data = maskSeq(trend2);
+    trendChart.update();
+
+    // Top 5 table (mock)
+    const $tb = $('#topTable tbody').empty();
+    for(let i=0;i<5;i++){
+      const title = ['开箱','测评','对比','种草','避坑'][i] + ' · 示例' + (i+1);
+      const pub = new Date(Date.now()- (i+1)*86400000).toISOString().slice(0,16).replace('T',' ');
+      const viewsMasked = maskNumber(base*(1.6-i*0.2), seed+i);
+      const erMasked = maskPercent((c.engagement*100)*(1.2-i*0.1), seed+i);
+      const ctrMasked = maskPercent(3.5 - i*0.3, seed+2+i);
+      $tb.append(`<tr><td>${title}</td><td>${pub}</td><td>≈${viewsMasked}</td><td>${erMasked}</td><td>${ctrMasked}</td></tr>`);
+    }
+  }
+
+  // Search filter
+  $('#search').on('input', function(){
+    const q = $(this).val().toLowerCase();
+    const filtered = creators.filter(c => c.name.toLowerCase().includes(q));
+    renderCreators(filtered);
+  });
+
+  // Action buttons -> modal
+  $('.btn[data-action]').on('click', function(){
+    const act = $(this).data('action');
+    const map = {
+      attribution:{title:'数据归因（占位）', desc:'将跳转到归因视图：根据增长漏斗识别瓶颈，如“封面CTR偏低”，并给出可操作建议。'},
+      alert:{title:'预警（占位）', desc:'将启用规则：投稿节奏异常、违规命中、粉丝增长异常等，支持配置阈值与敏感词。'},
+      forecast:{title:'预测（占位）', desc:'基于近90天时序数据，预测下周播放与增粉（可对比不同发布频次）。'}
+    }
+    $('#modalTitle').text(map[act].title);
+    $('#modalDesc').text(map[act].desc);
+    $('#modal').fadeIn(120);
+  });
+  $('#closeModal').on('click', ()=> $('#modal').fadeOut(100));
+  $('#goMock').on('click', ()=> { alert('（示例）已提交任务，稍后返回结果。'); $('#modal').fadeOut(100); });
+
+  // Init
+  $(function(){
+    console.log('页面加载完成，开始初始化...');
+    setupCharts();
+    console.log('图表初始化完成');
+    console.log('开始加载数据...');
+    
+    // Load data from JSON exported from Excel (place the file alongside this HTML)
+    fetch('mcn_top12.json')
+      .then(r=>{
+        console.log('获取到响应:', r.status, r.statusText);
+        if (!r.ok) {
+          throw new Error(`HTTP ${r.status}: ${r.statusText}`);
+        }
+        return r.json();
+      })
+      .then(list=>{
+        console.log('JSON解析成功，数据条数:', list.length);
+        console.log('第一条数据示例:', list[0]);
+        
+        // Map incoming fields to the view model the dashboard expects
+        creators = list.map((r, idx)=>({
+          id: r.xingtu_id || ('c'+String(idx+1).padStart(2,'0')),
+          name: r.name || `达人${idx+1}`,
+          // 用"月连接用户数"充当粉丝量代理（演示用）
+          fans: r.monthly_connections || 0,
+          // 用"预期播放量"作为播放量基准
+          views: r.expected_views || 0,
+          // 简化一个互动率估算：基于 cpe（越低互动越高），仅用于演示
+          engagement: (function(){
+            const cpe = Number(r.cpe||0);
+            const e = cpe>0 ? Math.min(0.12, Math.max(0.02, 1/(cpe+4))) : 0.06;
+            return e; // 0~0.12
+          })(),
+          // 完播率给一个温和区间，根据个人视频/星图视频中位播放是否存在略微波动（仅演示）
+          completion: (r.personal_video_median && r.xingtu_video_median) ? 0.26 : 0.22
+        }));
+
+        console.log('转换后的creators数据:', creators);
+        renderCreators(creators);
+        // default select first
+        if (creators.length) {
+          console.log('选择第一个达人:', creators[0].name);
+          selectCreator(creators[0], 0);
+        }
+        $('#sourceStatus').text('只读授权').css('color','#a8ffcb');
+      })
+      .catch(err=>{
+        console.error('加载 mcn_top12.json 失败:', err);
+        console.error('错误详情:', err.message);
+        // 回退到空态
+        renderCreators([]);
+        $('#sourceStatus').text('数据未加载').css('color','#fbbf24');
+        
+        // 显示错误信息给用户
+        $('#creatorList').html(`
+          <div style="padding: 12px; color: #fbbf24; font-size: 12px; border: 1px dashed #2a3550; border-radius: 8px;">
+            <div>❌ 数据加载失败</div>
+            <div style="margin-top: 4px;">请检查：</div>
+            <div>1. 是否通过HTTP服务器访问（如localhost:8000）</div>
+            <div>2. mcn_top12.json文件是否存在</div>
+            <div>3. 浏览器控制台是否有错误信息</div>
+          </div>
+        `);
+      });
+  });
+</script>
+</body>
+</html>
