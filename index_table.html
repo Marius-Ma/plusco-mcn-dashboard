@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <title>PLUSCO｜MCN 达人数据总览（0806）</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    :root{
+      --bg:#0b0c10; --panel:#12141a; --muted:#a3acb9; --fg:#e8ecf1; --accent:#4f8cff; --accent2:#22c55e;
+      --card:#161a22; --chip:#1b2030; --warn:#f59e0b; --danger:#ef4444; --ok:#10b981;
+      --radius:12px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:linear-gradient(180deg,#0a0b10,#0d1117 60%,#0a0b10);color:var(--fg)}
+    
+    .app{display:grid;grid-template-rows:64px 1fr;min-height:100vh}
+    header{display:flex;align-items:center;gap:16px;padding:0 20px;border-bottom:1px solid #1d2330;background:rgba(13,17,23,.8);backdrop-filter:blur(8px);position:sticky;top:0;z-index:10}
+    header .logo{display:flex;align-items:center;gap:10px;font-weight:700}
+    header .logo .dot{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+    header nav{margin-left:auto;display:flex;gap:12px}
+    .chip{background:var(--chip);color:#cdd6e3;border:1px solid #20283a;padding:8px 12px;border-radius:10px;display:flex;align-items:center;gap:8px}
+    .chip select{background:transparent;border:none;color:#cdd6e3;font-size:13px;font-weight:500}
+    .chip select:focus{outline:none}
+
+    .main{padding:16px;overflow:auto}
+    .table-container{background:var(--panel);border:1px solid #1d2330;border-radius:var(--radius);overflow:hidden}
+    .main-table{width:100%;border-collapse:collapse;font-size:13px}
+    
+    .main-table th{
+      background:#0f1420;
+      padding:12px 8px;
+      text-align:center;
+      color:#9fb0c7;
+      font-weight:600;
+      border-bottom:1px solid #1d2330;
+      position:sticky;
+      top:0;
+      z-index:5;
+    }
+    
+    .main-table th:first-child{
+      text-align:left;
+    }
+    
+    .main-table td{
+      padding:10px 8px;
+      border-bottom:1px solid #1f2637;
+      vertical-align:middle;
+      text-align:center;
+    }
+    
+    .main-table td:first-child{
+      text-align:left;
+    }
+    
+    .main-table tbody tr{
+      position:relative;
+    }
+    
+    .main-table tbody tr:hover{
+      background:rgba(79,140,255,.05);
+    }
+    
+    /* Row hover 归因提示框 */
+    .row-attribution{
+      position:absolute;
+      top:100%;
+      left:20px;
+      right:20px;
+      background:#0f1420;
+      border:1px solid #4f8cff;
+      border-radius:8px;
+      padding:12px;
+      z-index:20;
+      display:none;
+      box-shadow:0 4px 20px rgba(0,0,0,.3);
+    }
+    
+    .main-table tbody tr:hover .row-attribution{
+      display:block;
+    }
+    
+    .attribution-content{
+      color:#e8ecf1;
+      font-size:12px;
+      line-height:1.4;
+    }
+    
+    .attribution-title{
+      color:#4f8cff;
+      font-weight:600;
+      margin-bottom:8px;
+    }
+    
+    .creator-cell{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      min-width:120px;
+    }
+    
+    .avatar{
+      width:28px;
+      height:28px;
+      border-radius:8px;
+      background:linear-gradient(135deg,#1e2538,#0f1725);
+      display:grid;
+      place-items:center;
+      color:#a8c1ff;
+      font-weight:700;
+      font-size:12px;
+      border:1px solid #262f46;
+    }
+    
+    .creator-info .name{
+      font-weight:600;
+      color:#e8ecf1;
+    }
+    
+    .creator-info .type{
+      font-size:11px;
+      color:var(--muted);
+    }
+    
+    .data-cell{
+      text-align:center;
+      position:relative;
+      padding:8px 6px;
+      border-radius:6px;
+      transition:background .2s;
+    }
+    
+    .data-cell:hover{
+      background:rgba(79,140,255,.1);
+    }
+    
+    /* Cell hover 归因提示框 */
+    .cell-attribution{
+      position:absolute;
+      top:100%;
+      left:50%;
+      transform:translateX(-50%);
+      background:#0f1420;
+      border:1px solid #4f8cff;
+      border-radius:8px;
+      padding:10px;
+      z-index:25;
+      display:none;
+      box-shadow:0 4px 20px rgba(0,0,0,.4);
+      min-width:200px;
+      max-width:280px;
+      font-size:11px;
+      color:#e8ecf1;
+      line-height:1.4;
+    }
+    
+    .data-cell:hover .cell-attribution{
+      display:block;
+    }
+    
+    .cell-attribution-title{
+      color:#4f8cff;
+      font-weight:600;
+      margin-bottom:6px;
+      font-size:12px;
+    }
+    
+    .data-cell .value{
+      font-weight:600;
+      color:#e8ecf1;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+    }
+    
+    .data-cell .current{
+      color:#e8ecf1;
+    }
+    
+    .data-cell .forecast{
+      color:#22c55e;
+      font-size:11px;
+      opacity:0.8;
+    }
+    
+    .data-cell .delta{
+      font-size:10px;
+      margin-top:2px;
+    }
+    
+    .delta.up{color:var(--ok)}
+    .delta.down{color:var(--danger)}
+    .delta.neutral{color:var(--muted)}
+    
+    .status-cell{
+      text-align:center;
+      position:relative;
+    }
+    
+    .status-badge:hover + .alert-hover-content{
+      display:block !important;
+    }
+    
+    .status-badge{
+      display:inline-flex;
+      align-items:center;
+      gap:4px;
+      padding:4px 8px;
+      border-radius:12px;
+      font-size:11px;
+      font-weight:500;
+      cursor:pointer;
+    }
+    
+    .status-badge.normal{
+      background:rgba(16,185,129,.15);
+      color:#10b981;
+    }
+    
+    .status-badge.warning{
+      background:rgba(245,158,11,.15);
+      color:#f59e0b;
+    }
+    
+    .status-badge.danger{
+      background:rgba(239,68,68,.15);
+      color:#ef4444;
+    }
+    
+    .action-cell{
+      text-align:center;
+    }
+    
+    .action-btn{
+      background:transparent;
+      border:1px solid #2b3753;
+      color:#cdd6e3;
+      padding:6px 8px;
+      border-radius:6px;
+      font-size:11px;
+      cursor:pointer;
+      transition:all .2s;
+      margin:0 2px;
+    }
+    
+    .action-btn:hover{
+      border-color:var(--accent);
+      color:var(--accent);
+    }
+    
+    .action-btn.active{
+      background:var(--accent);
+      color:white;
+      border-color:var(--accent);
+    }
+    
+    /* Modal styles */
+    .modal{
+      position:fixed;
+      inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      background:rgba(0,0,0,.7);
+      z-index:100;
+    }
+    
+    .modal[style*="block"]{display:flex !important}
+    
+    .modal .box{
+      width:min(800px,92vw);
+      max-height:90vh;
+      background:#0f1420;
+      border:1px solid #26304a;
+      border-radius:16px;
+      padding:20px;
+      overflow:auto;
+    }
+    
+    .modal h3{
+      margin:0 0 16px;
+      color:#e8ecf1;
+    }
+    
+    .modal .content{
+      color:#b5c0d4;
+      line-height:1.6;
+    }
+    
+    .modal .actions{
+      display:flex;
+      gap:8px;
+      margin-top:20px;
+      justify-content:flex-end;
+    }
+    
+    .btn{
+      background:linear-gradient(180deg,#1b2338,#141b2b);
+      border:1px solid #27324a;
+      color:#e8eef9;
+      padding:8px 16px;
+      border-radius:8px;
+      font-weight:500;
+      cursor:pointer;
+      transition:border .2s;
+    }
+    
+    .btn:hover{
+      border-color:#33466e;
+    }
+    
+    .btn.primary{
+      background:var(--accent);
+      border-color:var(--accent);
+    }
+    
+    /* Chart container in modal */
+    .chart-container{
+      width:100%;
+      height:300px;
+      margin:16px 0;
+      background:#161a22;
+      border-radius:8px;
+      padding:16px;
+    }
+    
+    /* Mini pie chart */
+    .mini-pie{
+      width:60px;
+      height:60px;
+      margin:0 auto;
+      cursor:pointer;
+      transition:transform .2s;
+    }
+    
+    .mini-pie:hover{
+      transform:scale(1.1);
+    }
+    
+    .demographics-cell{
+      text-align:center;
+      padding:8px;
+    }
+    
+    .demographics-summary{
+      font-size:10px;
+      color:var(--muted);
+      margin-top:4px;
+    }
+    
+    /* Responsive */
+    @media (max-width:1200px){
+      .main-table{font-size:12px}
+      .main-table th,.main-table td{padding:8px 6px}
+      .mini-pie{width:45px;height:45px}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo"><span class="dot"></span> PLUSCO｜MCN 达人数据总览（0806）</div>
+    <div class="chip">时间范围
+      <select id="range" title="演示版：暂无功能">
+        <option value="7d">近7天</option>
+        <option value="30d">近30天</option>
+        <option value="90d" selected>近90天</option>
+      </select>
+    </div>
+    <div class="chip">平台
+      <select id="platform" title="演示版：暂无功能">
+        <option value="douyin" selected>抖音</option>
+        <option value="xhs">小红书</option>
+      </select>
+    </div>
+    <nav>
+      <div class="chip">导出媒体包</div>
+    </nav>
+  </header>
+
+  <main class="main">
+    <div class="table-container">
+      <table class="main-table">
+        <thead>
+          <tr>
+            <th style="width:140px">达人</th>
+            <th style="width:120px">粉丝总量</th>
+            <th style="width:120px">播放量</th>
+            <th style="width:100px">互动率</th>
+            <th style="width:100px">完播率</th>
+            <th style="width:80px">预期CPM</th>
+            <th style="width:80px">预期CPE</th>
+            <th style="width:100px">观众画像</th>
+            <th style="width:100px">近期趋势</th>
+            <th style="width:90px">预警状态</th>
+            <th style="width:180px">快速分析</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <!-- 数据行将由JavaScript生成 -->
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<!-- 分析Modal -->
+<div class="modal" id="analysisModal">
+  <div class="box">
+    <h3 id="modalTitle">数据分析</h3>
+    <div class="content" id="modalContent">
+      <!-- 动态内容 -->
+    </div>
+    <div class="actions">
+      <button class="btn" onclick="closeModal()">关闭</button>
+      <button class="btn primary" onclick="exportAnalysis()">导出分析</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let creators = [];
+  let currentAnalysis = null;
+
+  // 格式化数字显示（不脱敏）
+  function formatNumber(n){
+    if (n >= 10000) {
+      return (n/10000).toFixed(1) + 'w';
+    } else if (n >= 1000) {
+      return (n/1000).toFixed(1) + 'k';
+    } else {
+      return Math.round(n).toString();
+    }
+  }
+  
+  function formatPercent(p){
+    return p.toFixed(1) + '%';
+  }
+  
+  function deltaText(currentValue, forecastValue){
+    // 基于实际预测值计算真实的变化百分比
+    const changePercent = ((forecastValue - currentValue) / currentValue * 100).toFixed(1);
+    const isUp = changePercent >= 0;
+    return {
+      text: (isUp ? '+' : '') + changePercent + '% vs 上期', 
+      cls: isUp ? 'up' : 'down'
+    };
+  }
+
+  function getRandomStatus(){
+    const statuses = ['normal', 'warning', 'danger'];
+    const labels = ['正常', '低预警', '高预警'];
+    const idx = Math.floor(Math.random() * 3);
+    return {status: statuses[idx], label: labels[idx]};
+  }
+
+  function getTrendIcon(){
+    const trends = ['📈', '📉', '📊'];
+    return trends[Math.floor(Math.random() * trends.length)];
+  }
+  
+  // 生成各种数据类型的归因分析
+  function generateCellAttribution(type, creator) {
+    switch(type) {
+      case 'fans':
+        if (creator.fans > 500000) {
+          return {
+            title: '粉丝总量分析',
+            content: [
+              '✅ 粉丝基数优势明显，影响力较强',
+              '📊 在同类达人中处于领先地位',
+              '🎯 建议保持内容质量，稳固粉丝基础',
+              '📈 可考虑适度商业化变现'
+            ]
+          };
+        } else if (creator.fans > 100000) {
+          return {
+            title: '粉丝总量分析', 
+            content: [
+              '📈 粉丝量处于中等水平',
+              '🎯 有较大增长空间和潜力',
+              '💡 建议增加发布频率',
+              '🔥 关注热点话题，提升曝光'
+            ]
+          };
+        } else {
+          return {
+            title: '粉丝总量分析',
+            content: [
+              '⚠️ 粉丝基数相对较小',
+              '🚀 处于快速成长期',
+              '💪 建议加强内容质量',
+              '📱 多平台同步运营'
+            ]
+          };
+        }
+        
+      case 'views':
+        if (creator.views > 100000) {
+          return {
+            title: '播放量分析',
+            content: [
+              '🔥 播放量表现优秀',
+              '📊 内容传播力强',
+              '🎯 算法推荐效果好',
+              '💡 可尝试更多内容类型'
+            ]
+          };
+        } else {
+          return {
+            title: '播放量分析',
+            content: [
+              '📈 播放量有提升空间',
+              '🎬 建议优化封面和标题',
+              '⏰ 调整发布时间至高峰期',
+              '🔍 分析热门内容特征'
+            ]
+          };
+        }
+        
+      case 'engagement':
+        if (creator.engagement > 0.08) {
+          return {
+            title: '互动率分析',
+            content: [
+              '🔥 互动率表现优秀',
+              '❤️ 粉丝粘性很强',
+              '💬 内容引发共鸣',
+              '🎯 保持当前内容策略'
+            ]
+          };
+        } else if (creator.engagement > 0.05) {
+          return {
+            title: '互动率分析',
+            content: [
+              '👍 互动率处于正常水平',
+              '💡 可增加互动引导',
+              '🎪 尝试更有话题性的内容',
+              '📱 多回复粉丝评论'
+            ]
+          };
+        } else {
+          return {
+            title: '互动率分析',
+            content: [
+              '⚠️ 互动率需要提升',
+              '🎯 内容与粉丝匹配度待优化',
+              '💬 增加互动引导语',
+              '🔄 调整内容方向'
+            ]
+          };
+        }
+        
+      case 'completion':
+        if (creator.completion > 0.25) {
+          return {
+            title: '完播率分析',
+            content: [
+              '⭐ 完播率表现优秀',
+              '🎬 内容吸引力强',
+              '⏱️ 视频节奏把控好',
+              '🏆 用户留存能力强'
+            ]
+          };
+        } else {
+          return {
+            title: '完播率分析',
+            content: [
+              '📊 完播率有提升空间',
+              '🎬 建议优化开头3秒',
+              '✂️ 适当缩短视频时长',
+              '🎵 增加节奏变化'
+            ]
+          };
+        }
+        
+      case 'cpm':
+        if (creator.cpm < 50) {
+          return {
+            title: 'CPM成本分析',
+            content: [
+              '💰 CPM成本控制优秀',
+              '📈 投放效率很高',
+              '🎯 可适度增加投放',
+              '💡 ROI表现良好'
+            ]
+          };
+        } else {
+          return {
+            title: 'CPM成本分析',
+            content: [
+              '💸 CPM成本偏高',
+              '🎯 需要优化投放策略',
+              '📊 建议测试不同时段',
+              '🔍 分析竞品投放方式'
+            ]
+          };
+        }
+        
+      case 'cpe':
+        if (creator.cpe < 8) {
+          return {
+            title: 'CPE效率分析',
+            content: [
+              '🏆 CPE效率优秀',
+              '💰 投放ROI很高',
+              '🎯 可扩大投放规模',
+              '📈 变现潜力大'
+            ]
+          };
+        } else {
+          return {
+            title: 'CPE效率分析',
+            content: [
+              '📊 CPE有优化空间',
+              '💡 建议提升内容质量',
+              '🎯 优化互动引导',
+              '📱 测试不同内容形式'
+            ]
+          };
+        }
+        
+      case 'demographics':
+        const maleRatio = Math.round(creator.demographics.gender.male * 100);
+        const femaleRatio = Math.round(creator.demographics.gender.female * 100);
+        return {
+          title: '观众画像分析',
+          content: [
+            `👥 性别分布: 男${maleRatio}% 女${femaleRatio}%`,
+            maleRatio > 70 ? '🎯 男性主导，适合科技/游戏内容' : 
+            femaleRatio > 70 ? '🎯 女性主导，适合美妆/生活内容' : '⚖️ 性别均衡，内容包容性强',
+            '📊 可针对主要受众优化内容',
+            '🎪 保持内容多样性',
+            '💡 点击饼图查看详细年龄分布'
+          ]
+        };
+        
+      default:
+        return {
+          title: '数据分析',
+          content: ['📊 暂无具体分析']
+        };
+    }
+  }
+  
+  // 绘制小饼图
+  function drawMiniPie(canvas, demographics) {
+    const ctx = canvas.getContext('2d');
+    const centerX = 30;
+    const centerY = 30;
+    const radius = 25;
+    
+    // 清空画布
+    ctx.clearRect(0, 0, 60, 60);
+    
+    // 绘制性别饼图
+    const maleRatio = demographics.gender.male;
+    const femaleRatio = demographics.gender.female;
+    
+    let startAngle = 0;
+    
+    // 男性部分（蓝色）
+    const maleAngle = startAngle + (maleRatio * 2 * Math.PI);
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, startAngle, maleAngle);
+    ctx.lineTo(centerX, centerY);
+    ctx.fillStyle = '#4f8cff';
+    ctx.fill();
+    
+    // 女性部分（粉色）
+    const femaleAngle = maleAngle + (femaleRatio * 2 * Math.PI);
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, maleAngle, femaleAngle);
+    ctx.lineTo(centerX, centerY);
+    ctx.fillStyle = '#ff6b9d';
+    ctx.fill();
+    
+    // 添加边框
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // 改为读取JSON数据
+  function loadCreatorsData() {
+    console.log('🔄 开始读取JSON数据...');
+    
+    fetch('creators_data.json')
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        return response.json();
+      })
+      .then(data => {
+        console.log('✅ JSON数据读取成功');
+        console.log('📊 数据总数:', data.total_count);
+        console.log('🕒 生成时间:', data.generated_at);
+        
+        // 直接使用JSON中的creators数据
+        creators = data.creators.map((creator, idx) => {
+          console.log(`🎯 加载达人 ${idx + 1}: ${creator.name}`);
+          console.log(`📊 趋势数据:`, creator.trend_data);
+          
+          return {
+            id: `creator_${idx}`,
+            name: creator.name,
+            type: creator.type,
+            fans: creator.fans,
+            views: creator.views,
+            engagement: creator.engagement,  // 直接使用JSON中的互动率
+            completion: creator.completion,  // 直接使用JSON中的完播率
+            cpm: creator.cpm,
+            cpe: creator.cpe,
+            demographics: creator.demographics,
+            trend_data: creator.trend_data,  // 添加趋势数据
+            trend: getTrendIcon(),
+            status: getRandomStatus()
+          };
+        });
+        
+        console.log('🎉 数据处理完成，达人总数:', creators.length);
+        
+        if (creators.length > 0) {
+          renderTable();
+        } else {
+          alert('JSON中没有有效的达人数据');
+        }
+      })
+      .catch(err => {
+        console.error('❌ JSON读取失败:', err);
+        console.log('🔄 尝试使用备用数据...');
+        
+        // 使用模拟数据作为备选方案
+        const mockData = generateMockData();
+        processExcelData(mockData);
+      });
+  }
+
+  // 保留processExcelData作为备用函数（用于模拟数据）
+
+  // 分析Excel字段
+  function analyzeFields(firstRow) {
+    console.log('\n🔍 字段分析:');
+    
+    const allKeys = Object.keys(firstRow);
+    const totalColumns = allKeys.length;
+    
+    // 显示最后几列的详细信息
+    console.log(`📊 总列数: ${totalColumns}`);
+    console.log('🔍 最后5列详情:');
+    const lastFiveKeys = allKeys.slice(-5);
+    lastFiveKeys.forEach((key, index) => {
+      const absoluteIndex = totalColumns - 5 + index;
+      console.log(`  列${absoluteIndex}: "${key}" = ${firstRow[key]}`);
+    });
+    
+    const fieldCategories = {
+      粉丝相关: findFields(firstRow, ['粉丝', 'follower', 'fan']),
+      播放量相关: findFields(firstRow, ['播放', 'view', '预期']),
+      价格相关: findFields(firstRow, ['cpe', 'cpm']),
+      观众画像: findFields(firstRow, ['观众', '男', '女', '画像', '占比']),
+      年龄相关: findFields(firstRow, ['18', '19', '20', '30', '40', '50', '年龄', '占比']),
+      Unnamed字段: findFields(firstRow, ['unnamed'])
+    };
+    
+    Object.entries(fieldCategories).forEach(([category, fields]) => {
+      console.log(`📁 ${category}:`, fields.slice(0, 10)); // 只显示前10个
+    });
+  }
+
+  // 查找包含关键词的字段
+  function findFields(row, keywords) {
+    return Object.keys(row).filter(key => {
+      const keyStr = String(key).toLowerCase();
+      return keywords.some(keyword => keyStr.includes(keyword.toLowerCase()));
+    });
+  }
+
+  // 创建单个达人数据
+  function createCreatorData(row, idx) {
+    // 基本信息
+    const name = extractField(row, ['账号昵称']) || `达人${idx+1}`;
+    const creator_type = extractField(row, ['达人类型']) || '科技数码';
+    
+    // 数值数据
+    const dataFields = extractDataFields(row);
+    
+    // 画像数据
+    const demographics = extractDemographics(row);
+    
+    // 调试输出
+    console.log(`  👤 ${name}:`, {
+      粉丝: dataFields.fans,
+      播放量: dataFields.views,
+      CPE: dataFields.cpe,
+      CPM: dataFields.cpm,
+      男性比例: demographics.gender.male,
+      女性比例: demographics.gender.female
+    });
+    
+    return {
+      id: `creator_${idx}`,
+      name: name,
+      type: creator_type,
+      fans: dataFields.fans,
+      views: dataFields.views,
+      engagement: calculateEngagement(dataFields.cpe),
+      completion: Math.random() * 0.1 + 0.2,
+      cpm: dataFields.cpm,
+      cpe: dataFields.cpe,
+      demographics: demographics,
+      trend: getTrendIcon(),
+      status: getRandomStatus()
+    };
+  }
+
+  // 提取数值字段
+  function extractDataFields(row) {
+    // 找到最后一列（粉丝数据）
+    const allKeys = Object.keys(row);
+    const lastColumnKey = allKeys[allKeys.length - 1];
+    console.log(`  🔍 最后一列字段: "${lastColumnKey}", 值: ${row[lastColumnKey]}`);
+    
+    // 尝试多个可能的字段名，包括最后一列
+    const fans_raw = extractField(row, [
+      lastColumnKey,  // 最后一列
+      '粉丝', 'fans', 'followers',
+      'Unnamed: 57', 'Unnamed: 58', 'Unnamed: 59'
+    ]);
+    
+    const views_raw = extractField(row, [
+      '预期播放量', '播放量', 'views',
+      '个人视频_播放量中位数', '星图视频_播放量中位数', '近15条视频平均播放量'
+    ]);
+    
+    const cpe_raw = extractField(row, ['预期cpe', 'cpe', 'CPE']);
+    const cpm_raw = extractField(row, ['预期cpm', 'cpm', 'CPM']);
+    
+    return {
+      fans: parseNumber(fans_raw) || 0,
+      views: parseNumber(views_raw) || 0,
+      cpe: parseFloat(cpe_raw) || 10,
+      cpm: parseFloat(cpm_raw) || 100
+    };
+  }
+
+  // 提取画像数据
+  function extractDemographics(row) {
+    // 性别数据 - 使用正确的字段名
+    const male_raw = extractField(row, ['新版画像_男性占比', '观众画像_男性占比', '粉丝画像_男性占比', '男性占比']);
+    const female_raw = extractField(row, ['新版画像_女性占比', '女性占比', '观众画像_女性占比', '粉丝画像_女性占比']);
+    
+    console.log(`    🎯 性别数据提取:`);
+    console.log(`      男性: 尝试字段=['新版画像_男性占比', '观众画像_男性占比', '粉丝画像_男性占比', '男性占比'], 结果=${male_raw}`);
+    console.log(`      女性: 尝试字段=['新版画像_女性占比', '女性占比', '观众画像_女性占比', '粉丝画像_女性占比'], 结果=${female_raw}`);
+    
+    // 显示所有包含"性"字的字段，帮助调试
+    const genderFields = Object.keys(row).filter(key => 
+      key.includes('男') || key.includes('女') || key.includes('性')
+    );
+    console.log(`      所有性别相关字段:`, genderFields.map(field => `${field}=${row[field]}`));
+    
+    // 先标准化数据
+    const male_normalized = normalizePercentage(male_raw, null);
+    const female_normalized = normalizePercentage(female_raw, null);
+    
+    console.log(`    📊 标准化后: 男性=${male_normalized}, 女性=${female_normalized}`);
+    
+    // 计算性别比例
+    let male_ratio = 0.5, female_ratio = 0.5;
+    
+    if (male_raw !== null && male_raw !== undefined) {
+      male_ratio = male_normalized;
+      
+      if (female_raw !== null && female_raw !== undefined) {
+        // 两个数据都有，检查是否合理
+        const total = male_normalized + female_normalized;
+        console.log(`    📊 Excel原始数据: 男性=${male_normalized}, 女性=${female_normalized}, 总和=${total}`);
+        
+        if (Math.abs(total - 1) < 0.02) {
+          // 总和合理，使用Excel原始数据
+          female_ratio = female_normalized;
+          console.log(`    ✅ 使用Excel原始数据: 总和=${total}接近1.0`);
+        } else {
+          // 总和不合理，使用计算值
+          female_ratio = 1 - male_ratio;
+          console.log(`    🔧 总和异常(${total})，使用计算值: 女性=${female_ratio}`);
+        }
+      } else {
+        // 只有男性数据，计算女性
+        female_ratio = 1 - male_ratio;
+        console.log(`    🔧 无女性数据，使用计算值: 女性=${female_ratio}`);
+      }
+    } else if (female_raw !== null && female_raw !== undefined) {
+      female_ratio = female_normalized;
+      male_ratio = 1 - female_ratio;
+    }
+    
+    // 年龄数据 - 尝试更多可能的字段名
+    const age_18_23 = extractField(row, [
+      '18-23年龄占比', '新版画像_18-23占比', '18-23占比', '观众画像_18-23占比',
+      '18-23年龄_占比', '画像_18-23占比'
+    ]);
+    const age_24_30 = extractField(row, [
+      '24-30年龄占比', '新版画像_24-30占比', '24-30占比', '观众画像_24-30占比',
+      '24-30年龄_占比', '画像_24-30占比'
+    ]);
+    const age_31_40 = extractField(row, [
+      '31-40年龄占比', '新版画像_31-40占比', '31-40占比', '观众画像_31-40占比',
+      '31-40年龄_占比', '画像_31-40占比'
+    ]);
+    const age_40_plus = extractField(row, [
+      '40-50年龄占比', '50+年龄占比', '新版画像_40-50占比', '新版画像_50+占比', 
+      '40-50占比', '50+占比', '40+占比'
+    ]);
+    
+    // 详细调试年龄数据
+    console.log(`    🎂 ${row['账号昵称']} 年龄数据提取:`);
+    console.log(`      18-23: ${age_18_23}`);
+    console.log(`      24-30: ${age_24_30}`);
+    console.log(`      31-40: ${age_31_40}`);
+    console.log(`      40+: ${age_40_plus}`);
+    
+    // 显示所有年龄相关字段
+    const ageFields = Object.keys(row).filter(key => 
+      key.includes('18') || key.includes('23') || key.includes('24') || 
+      key.includes('30') || key.includes('31') || key.includes('40') || 
+      key.includes('50') || key.includes('年龄')
+    );
+    console.log(`      所有年龄相关字段:`, ageFields.map(field => `${field}=${row[field]}`));
+    
+    return {
+      gender: {
+        male: male_ratio,
+        female: female_ratio
+      },
+      age: {
+        '18-23': normalizePercentage(age_18_23, 0.2),
+        '24-30': normalizePercentage(age_24_30, 0.3),
+        '31-40': normalizePercentage(age_31_40, 0.3),
+        '40+': normalizePercentage(age_40_plus, 0.2)
+      }
+    };
+  }
+
+
+
+  // Helper functions
+  function extractField(obj, fieldNames) {
+    for (const name of fieldNames) {
+      if (obj && obj.hasOwnProperty(name) && obj[name] != null) {
+        return obj[name];
+      }
+    }
+    return null;
+  }
+
+  function parseNumber(value) {
+    if (typeof value === 'number') return value;
+    if (!value) return 0;
+    
+    const str = String(value).replace(/[,，\s]/g, '');
+    const match = str.match(/([\d.]+)([万千kw]?)/i);
+    if (match) {
+      const num = parseFloat(match[1]);
+      const unit = match[2]?.toLowerCase();
+      
+      if (unit === '万' || unit === 'w') return num * 10000;
+      if (unit === '千' || unit === 'k') return num * 1000;
+      return num;
+    }
+    return parseFloat(str) || 0;
+  }
+
+  function calculateEngagement(cpe) {
+    const numCpe = typeof cpe === 'number' ? cpe : parseFloat(cpe) || 10;
+    return Math.min(0.12, Math.max(0.02, 1/(numCpe + 4)));
+  }
+
+  // 标准化百分比数据：处理0-100的百分比或0-1的比例
+  function normalizePercentage(value, defaultValue) {
+    if (value === null || value === undefined) return defaultValue;
+    if (!value && value !== 0) return defaultValue;
+    
+    let num = typeof value === 'number' ? value : parseFloat(value);
+    if (isNaN(num)) return defaultValue;
+    
+    console.log(`      🔍 标准化: 输入=${value} (${typeof value}) -> 数值=${num}`);
+    
+    // 如果是百分比格式（大于1），转换为0-1的比例
+    if (num > 1) {
+      num = num / 100;
+      console.log(`      📈 百分比转换: ${value} -> ${num}`);
+    }
+    
+    // 确保在0-1范围内
+    const result = Math.max(0, Math.min(1, num));
+    console.log(`      ✅ 最终结果: ${result}`);
+    return result;
+  }
+
+
+
+  // Render table
+  function renderTable() {
+    const $tbody = $('#tableBody').empty();
+    
+    creators.forEach((creator, idx) => {
+      // 计算预测值
+      const fansForecast = creator.fans * 1.05;
+      const viewsForecast = creator.views * 1.08;
+      const engagementForecast = creator.engagement * 1.03;
+      const completionForecast = creator.completion * 1.02;
+      
+      // 基于真实预测计算变化百分比
+      const delta1 = deltaText(creator.fans, fansForecast);
+      const delta2 = deltaText(creator.views, viewsForecast);
+      const delta3 = deltaText(creator.engagement*100, engagementForecast*100);
+      const delta4 = deltaText(creator.completion*100, completionForecast*100);
+      
+      // 为每个数据类型生成归因
+      const fansAttr = generateCellAttribution('fans', creator);
+      const viewsAttr = generateCellAttribution('views', creator);
+      const engagementAttr = generateCellAttribution('engagement', creator);
+      const completionAttr = generateCellAttribution('completion', creator);
+      const cpmAttr = generateCellAttribution('cpm', creator);
+      const cpeAttr = generateCellAttribution('cpe', creator);
+      const demoAttr = generateCellAttribution('demographics', creator);
+      
+      // 生成预警hover内容
+      let alertHoverContent = '';
+      if (creator.status.status === 'warning') {
+        alertHoverContent = `
+          <div><strong>💡 低预警分析：</strong></div>
+          <div>• 数据表现良好，建议保持当前策略</div>
+          <div>• 可适度提升发布频率</div>
+          <div>• 关注粉丝增长趋势</div>
+          <div style="margin-top:8px;"><em>📊 Showcase海报生成功能开发中...</em></div>
+        `;
+      } else if (creator.status.status === 'danger') {
+        alertHoverContent = `
+          <div><strong>🚨 高预警分析：</strong></div>
+          <div>• 数据表现需要关注，建议优化内容策略</div>
+          <div>• 增加与粉丝的互动频率</div>
+          <div>• 分析竞对热门内容，调整方向</div>
+          <div>• 考虑调整发布时间至粉丝活跃期</div>
+          <div style="margin-top:8px;"><em>📈 改进建议报告生成功能开发中...</em></div>
+        `;
+      }
+      
+      const row = $(`
+        <tr>
+          <td>
+            <div class="creator-cell">
+              <div class="avatar">${creator.name.slice(0,1)}</div>
+              <div class="creator-info">
+                <div class="name">${creator.name}</div>
+                <div class="type">${creator.type}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="data-cell">
+              <div class="value">
+                <span class="current">${formatNumber(creator.fans)}</span>
+                <span class="forecast">→${formatNumber(fansForecast)}</span>
+              </div>
+              <div class="delta ${delta1.cls}">${delta1.text}</div>
+              <div class="cell-attribution">
+                <div class="cell-attribution-title">${fansAttr.title}</div>
+                ${fansAttr.content.map(item => `<div>• ${item}</div>`).join('')}
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="data-cell">
+              <div class="value">
+                <span class="current">${formatNumber(creator.views)}</span>
+                <span class="forecast">→${formatNumber(viewsForecast)}</span>
+              </div>
+              <div class="delta ${delta2.cls}">${delta2.text}</div>
+              <div class="cell-attribution">
+                <div class="cell-attribution-title">${viewsAttr.title}</div>
+                ${viewsAttr.content.map(item => `<div>• ${item}</div>`).join('')}
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="data-cell">
+              <div class="value">
+                <span class="current">${formatPercent(creator.engagement*100)}</span>
+                <span class="forecast">→${formatPercent(engagementForecast*100)}</span>
+              </div>
+              <div class="delta ${delta3.cls}">${delta3.text}</div>
+              <div class="cell-attribution">
+                <div class="cell-attribution-title">${engagementAttr.title}</div>
+                ${engagementAttr.content.map(item => `<div>• ${item}</div>`).join('')}
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="data-cell">
+              <div class="value">
+                <span class="current">${formatPercent(creator.completion*100)}</span>
+                <span class="forecast">→${formatPercent(completionForecast*100)}</span>
+              </div>
+              <div class="delta ${delta4.cls}">${delta4.text}</div>
+              <div class="cell-attribution">
+                <div class="cell-attribution-title">${completionAttr.title}</div>
+                ${completionAttr.content.map(item => `<div>• ${item}</div>`).join('')}
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="data-cell">
+              <div class="value">
+                <span class="current">¥${creator.cpm.toFixed(1)}</span>
+                <span class="forecast">→¥${(creator.cpm * 0.95).toFixed(1)}</span>
+              </div>
+              <div class="delta down">-5.0% vs 上期</div>
+              <div class="cell-attribution">
+                <div class="cell-attribution-title">${cpmAttr.title}</div>
+                ${cpmAttr.content.map(item => `<div>• ${item}</div>`).join('')}
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="data-cell">
+              <div class="value">
+                <span class="current">¥${creator.cpe.toFixed(1)}</span>
+                <span class="forecast">→¥${(creator.cpe * 1.02).toFixed(1)}</span>
+              </div>
+              <div class="delta up">+2.0% vs 上期</div>
+              <div class="cell-attribution">
+                <div class="cell-attribution-title">${cpeAttr.title}</div>
+                ${cpeAttr.content.map(item => `<div>• ${item}</div>`).join('')}
+              </div>
+            </div>
+          </td>
+          <td class="demographics-cell">
+            <div class="data-cell">
+              <canvas class="mini-pie" data-creator="${idx}" width="60" height="60" title="点击查看详细年龄分布"></canvas>
+              <div class="demographics-summary">男${Math.round(creator.demographics.gender.male*100)}% 女${Math.round(creator.demographics.gender.female*100)}%</div>
+              <div class="cell-attribution">
+                <div class="cell-attribution-title">${demoAttr.title}</div>
+                ${demoAttr.content.map(item => `<div>• ${item}</div>`).join('')}
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="data-cell" data-type="trend" data-creator="${idx}">
+              <div class="value">${creator.trend}</div>
+              <div class="delta neutral">点击查看趋势</div>
+            </div>
+          </td>
+          <td class="status-cell">
+            <span class="status-badge ${creator.status.status}" data-type="status" data-creator="${idx}" 
+                  title="${creator.status.status !== 'normal' ? '点击查看详细分析' : ''}">
+              ${creator.status.label}
+            </span>
+            ${creator.status.status !== 'normal' ? `
+              <div class="alert-hover-content" style="
+                position:absolute; 
+                top:100%; 
+                left:0; 
+                background:#0f1420; 
+                border:1px solid #${creator.status.status === 'warning' ? 'f59e0b' : 'ef4444'}; 
+                border-radius:6px; 
+                padding:8px; 
+                min-width:200px; 
+                z-index:30; 
+                display:none;
+                font-size:11px;
+                color:#e8ecf1;
+                line-height:1.4;
+              ">${alertHoverContent}</div>
+            ` : ''}
+          </td>
+          <td class="action-cell">
+            <button class="action-btn" data-action="attribution" data-creator="${idx}">归因</button>
+            <button class="action-btn" data-action="alert" data-creator="${idx}">预警</button>
+            <span style="font-size:11px;color:#22c55e;margin-left:8px">预测已内嵌</span>
+          </td>
+        </tr>
+      `);
+      
+      $tbody.append(row);
+    });
+    
+    // Draw mini pie charts
+    $('.mini-pie').each(function() {
+      const creatorIdx = $(this).data('creator');
+      const creator = creators[creatorIdx];
+      drawMiniPie(this, creator.demographics);
+    });
+    
+    // 恢复饼图点击事件（显示详细年龄分布）
+    $('.mini-pie').on('click', function() {
+      const creatorIdx = $(this).data('creator');
+      showDataAnalysis('demographics', creatorIdx);
+    });
+    
+    // 预警悬浮效果
+    $('.status-badge').on('mouseenter', function() {
+      $(this).siblings('.alert-hover-content').show();
+    }).on('mouseleave', function() {
+      $(this).siblings('.alert-hover-content').hide();
+    });
+    
+    $('.action-btn').on('click', function() {
+      const action = $(this).data('action');
+      const creatorIdx = $(this).data('creator');
+      showActionAnalysis(action, creatorIdx);
+    });
+    
+    // 添加趋势点击事件
+    $('.data-cell[data-type="trend"]').on('click', function() {
+      const creatorIdx = $(this).data('creator');
+      showTrendAnalysis(creatorIdx);
+    });
+  }
+
+  // Analysis functions
+  function showDataAnalysis(type, creatorIdx) {
+    const creator = creators[creatorIdx];
+    currentAnalysis = {type, creator};
+    
+    const typeNames = {
+      fans: '粉丝总量',
+      views: '播放量', 
+      engagement: '互动率',
+      completion: '完播率',
+      cpm: '预期CPM',
+      cpe: '预期CPE',
+      demographics: '观众画像',
+      trend: '近期趋势',
+      status: '预警状态'
+    };
+    
+    $('#modalTitle').text(`${creator.name} - ${typeNames[type]}分析`);
+    
+    let content = '';
+    
+    if (type === 'demographics') {
+      content = `
+        <h4>👥 观众画像详细分析</h4>
+        <div class="chart-container">
+          <canvas id="analysisChart"></canvas>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:16px 0;">
+          <div>
+            <h4>🚻 性别分布</h4>
+            <ul>
+              <li>男性：${Math.round(creator.demographics.gender.male*100)}%</li>
+              <li>女性：${Math.round(creator.demographics.gender.female*100)}%</li>
+            </ul>
+          </div>
+          <div>
+            <h4>🎂 年龄分布</h4>
+            <ul>
+              <li>18-23岁：${Math.round(creator.demographics.age['18-23']*100)}%</li>
+              <li>24-30岁：${Math.round(creator.demographics.age['24-30']*100)}%</li>
+              <li>31-40岁：${Math.round(creator.demographics.age['31-40']*100)}%</li>
+              <li>40岁以上：${Math.round(creator.demographics.age['40+']*100)}%</li>
+            </ul>
+          </div>
+        </div>
+        <h4>📊 洞察建议</h4>
+        <ul>
+          <li><strong>主要受众：</strong>${creator.demographics.gender.male > 0.6 ? '男性为主' : creator.demographics.gender.female > 0.6 ? '女性为主' : '性别均衡'}</li>
+          <li><strong>年龄特征：</strong>${creator.demographics.age['24-30'] > 0.4 ? '年轻群体占主导' : '年龄分布相对均衡'}</li>
+          <li><strong>内容建议：</strong>针对主要受众群体调整内容风格和话题选择</li>
+        </ul>
+      `;
+    } else {
+      content = `
+        <h4>📊 ${typeNames[type]}深度分析</h4>
+        <div class="chart-container">
+          <canvas id="analysisChart"></canvas>
+        </div>
+        <h4>🔍 关键洞察</h4>
+        <ul>
+          <li><strong>当前表现：</strong>该指标在同类达人中排名前${Math.floor(Math.random()*30+20)}%</li>
+          <li><strong>趋势分析：</strong>近30天呈现${Math.random()>0.5?'上升':'波动'}趋势</li>
+          <li><strong>影响因素：</strong>主要受${getRandomFactors()}影响</li>
+          <li><strong>改进建议：</strong>${getRandomSuggestions()}</li>
+        </ul>
+        <h4>📈 预测建议</h4>
+        <p>基于历史数据和行业趋势，预计下周该指标将${Math.random()>0.5?'提升':'保持稳定'}${(Math.random()*10+5).toFixed(1)}%。</p>
+      `;
+    }
+    
+    $('#modalContent').html(content);
+    $('#analysisModal').fadeIn(200);
+    
+    // Render chart
+    setTimeout(() => {
+      renderAnalysisChart(type);
+    }, 300);
+  }
+
+  function showActionAnalysis(action, creatorIdx) {
+    const creator = creators[creatorIdx];
+    currentAnalysis = {action, creator};
+    
+    const actionNames = {
+      attribution: '数据归因分析',
+      alert: '预警系统'
+    };
+    
+    $('#modalTitle').text(`${creator.name} - ${actionNames[action]}`);
+    
+    let content = '';
+    
+    if (action === 'attribution') {
+      content = `
+        <h4>🎯 数据归因分析</h4>
+        <div class="chart-container">
+          <canvas id="analysisChart"></canvas>
+        </div>
+        <h4>🔍 归因结果</h4>
+        <ul>
+          <li><strong>播放量下降主因：</strong>封面CTR较上期下降${(Math.random()*3+1).toFixed(1)}%</li>
+          <li><strong>互动率影响：</strong>视频前3秒留存率偏低，影响后续互动</li>
+          <li><strong>完播率因素：</strong>视频时长与内容密度不匹配</li>
+          <li><strong>发布时间：</strong>当前发布时段与粉丝活跃时间重叠度仅${Math.floor(Math.random()*20+60)}%</li>
+        </ul>
+        <h4>💡 优化建议</h4>
+        <p>1. 优化封面设计，建议A/B测试不同风格</p>
+        <p>2. 调整视频开头，增加前3秒吸引力</p>
+        <p>3. 在粉丝活跃高峰期(19:00-21:00)发布</p>
+      `;
+    } else if (action === 'alert') {
+      content = `
+        <h4>⚠️ 预警系统监控</h4>
+        <div class="chart-container">
+          <canvas id="analysisChart"></canvas>
+        </div>
+        <h4>🚨 当前预警</h4>
+        <ul>
+          <li><strong>播放异常：</strong>近3天播放量较均值下降${(Math.random()*15+10).toFixed(1)}%</li>
+          <li><strong>互动下滑：</strong>点赞率连续5天低于正常水平</li>
+          <li><strong>发布频率：</strong>本周发布频率低于建议值</li>
+          <li><strong>内容合规：</strong>未发现违规风险</li>
+        </ul>
+        <h4>📋 建议操作</h4>
+        <p>1. 立即检查最新3条内容的表现差异</p>
+        <p>2. 分析竞对同期内容，寻找热点</p>
+        <p>3. 调整发布计划，增加发布频率</p>
+      `;
+    }
+    
+    $('#modalContent').html(content);
+    $('#analysisModal').fadeIn(200);
+    
+    setTimeout(() => {
+      renderAnalysisChart(action);
+    }, 300);
+  }
+
+  function renderAnalysisChart(type) {
+    const ctx = document.getElementById('analysisChart');
+    if (!ctx) return;
+    
+    if (type === 'demographics') {
+      // 为用户画像创建饼图
+      const creator = currentAnalysis.creator;
+      
+      new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['男性', '女性'],
+          datasets: [{
+            data: [
+              Math.round(creator.demographics.gender.male * 100),
+              Math.round(creator.demographics.gender.female * 100)
+            ],
+            backgroundColor: ['#4f8cff', '#ff6b9d'],
+            borderColor: '#333',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                color: '#e8ecf1',
+                padding: 20
+              }
+            }
+          }
+        }
+      });
+    } else {
+      // 其他类型显示趋势图
+      const labels = Array.from({length: 14}, (_, i) => `${i+1}日`);
+      const data1 = Array.from({length: 14}, () => Math.floor(Math.random() * 1000 + 500));
+      const data2 = Array.from({length: 14}, () => Math.floor(Math.random() * 800 + 300));
+      
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: '实际表现',
+              data: data1,
+              borderColor: '#4f8cff',
+              backgroundColor: 'rgba(79,140,255,0.1)',
+              tension: 0.3
+            },
+            {
+              label: '预测/目标',
+              data: data2,
+              borderColor: '#22c55e',
+              backgroundColor: 'rgba(34,197,94,0.1)',
+              tension: 0.3,
+              borderDash: [5, 5]
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: {
+                color: '#e8ecf1'
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: {
+                color: 'rgba(255,255,255,0.1)'
+              },
+              ticks: {
+                color: '#a3acb9'
+              }
+            },
+            y: {
+              grid: {
+                color: 'rgba(255,255,255,0.1)'
+              },
+              ticks: {
+                color: '#a3acb9'
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+
+  function getRandomFactors() {
+    const factors = ['发布时间', '封面设计', '标题吸引力', '内容质量', '热点匹配度', '粉丝活跃度'];
+    return factors[Math.floor(Math.random() * factors.length)];
+  }
+
+  function getRandomSuggestions() {
+    const suggestions = [
+      '优化发布时间至粉丝活跃高峰期',
+      '改进封面设计，提升点击率',
+      '增加互动引导，提升参与度',
+      '优化内容结构，提升完播率',
+      '跟进热点话题，提升曝光度'
+    ];
+    return suggestions[Math.floor(Math.random() * suggestions.length)];
+  }
+
+  function getRandomContentTypes() {
+    const types = ['开箱测评', '对比分析', '使用教程', '趋势解读', '产品种草'];
+    return types[Math.floor(Math.random() * types.length)];
+  }
+
+  function closeModal() {
+    $('#analysisModal').fadeOut(200);
+  }
+
+  function showTrendAnalysis(creatorIdx) {
+    const creator = creators[creatorIdx];
+    currentAnalysis = {type: 'trend', creator};
+    
+    $('#modalTitle').text(`${creator.name} - 趋势对比分析（0806 vs 0819）`);
+    
+    const trendData = creator.trend_data;
+    if (!trendData) {
+      $('#modalContent').html('<p>暂无趋势数据</p>');
+      $('#analysisModal').fadeIn(200);
+      return;
+    }
+    
+    // 计算变化百分比
+    const fansChange = ((trendData.fans - creator.fans) / creator.fans * 100).toFixed(1);
+    const viewsChange = ((trendData.views - creator.views) / creator.views * 100).toFixed(1);
+    const completionChange = ((trendData.completion - creator.completion) / creator.completion * 100).toFixed(1);
+    const engagementChange = ((trendData.engagement - creator.engagement) / creator.engagement * 100).toFixed(1);
+    
+    const content = `
+      <h4>📈 数据趋势对比（0806 → 0819）</h4>
+      <div class="chart-container">
+        <canvas id="trendChart"></canvas>
+      </div>
+      
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:16px 0;">
+        <div>
+          <h4>📊 详细数据对比</h4>
+          <table style="width:100%;border-collapse:collapse;margin-top:10px;">
+            <tr style="background:#1a1f2e;color:#e8ecf1;">
+              <th style="padding:8px;text-align:left;border:1px solid #2b3753;">指标</th>
+              <th style="padding:8px;text-align:center;border:1px solid #2b3753;">0806</th>
+              <th style="padding:8px;text-align:center;border:1px solid #2b3753;">0819</th>
+              <th style="padding:8px;text-align:center;border:1px solid #2b3753;">变化</th>
+            </tr>
+            <tr style="border:1px solid #2b3753;">
+              <td style="padding:8px;border:1px solid #2b3753;">粉丝数</td>
+              <td style="padding:8px;text-align:center;border:1px solid #2b3753;">${formatNumber(creator.fans)}</td>
+              <td style="padding:8px;text-align:center;border:1px solid #2b3753;">${formatNumber(trendData.fans)}</td>
+              <td style="padding:8px;text-align:center;border:1px solid #2b3753;color:${fansChange >= 0 ? '#22c55e' : '#ef4444'}">${fansChange >= 0 ? '+' : ''}${fansChange}%</td>
+            </tr>
+            <tr style="border:1px solid #2b3753;">
+              <td style="padding:8px;border:1px solid #2b3753;">播放量</td>
+              <td style="padding:8px;text-align:center;border:1px solid #2b3753;">${formatNumber(creator.views)}</td>
+              <td style="padding:8px;text-align:center;border:1px solid #2b3753;">${formatNumber(trendData.views)}</td>
+              <td style="padding:8px;text-align:center;border:1px solid #2b3753;color:${viewsChange >= 0 ? '#22c55e' : '#ef4444'}">${viewsChange >= 0 ? '+' : ''}${viewsChange}%</td>
+            </tr>
+            <tr style="border:1px solid #2b3753;">
+              <td style="padding:8px;border:1px solid #2b3753;">完播率</td>
+              <td style="padding:8px;text-align:center;border:1px solid #2b3753;">${(creator.completion*100).toFixed(2)}%</td>
+              <td style="padding:8px;text-align:center;border:1px solid #2b3753;">${(trendData.completion*100).toFixed(2)}%</td>
+              <td style="padding:8px;text-align:center;border:1px solid #2b3753;color:${completionChange >= 0 ? '#22c55e' : '#ef4444'}">${completionChange >= 0 ? '+' : ''}${completionChange}%</td>
+            </tr>
+            <tr style="border:1px solid #2b3753;">
+              <td style="padding:8px;border:1px solid #2b3753;">互动率</td>
+              <td style="padding:8px;text-align:center;border:1px solid #2b3753;">${(creator.engagement*100).toFixed(2)}%</td>
+              <td style="padding:8px;text-align:center;border:1px solid #2b3753;">${(trendData.engagement*100).toFixed(2)}%</td>
+              <td style="padding:8px;text-align:center;border:1px solid #2b3753;color:${engagementChange >= 0 ? '#22c55e' : '#ef4444'}">${engagementChange >= 0 ? '+' : ''}${engagementChange}%</td>
+            </tr>
+          </table>
+        </div>
+        <div>
+          <h4>💡 趋势洞察</h4>
+          <ul style="color:#b5c0d4;line-height:1.6;">
+            <li><strong>粉丝增长：</strong>${fansChange >= 0 ? '粉丝数量持续增长，影响力在扩大' : '粉丝数量有所下降，需要关注内容质量'}</li>
+            <li><strong>播放表现：</strong>${viewsChange >= 0 ? '播放量表现优秀，内容传播力强' : '播放量需要提升，建议优化内容策略'}</li>
+            <li><strong>完播情况：</strong>${completionChange >= 0 ? '完播率提升，用户粘性增强' : '完播率下降，需要优化视频开头和节奏'}</li>
+            <li><strong>互动效果：</strong>${engagementChange >= 0 ? '互动率提升，粉丝参与度高' : '互动率下降，建议增加互动引导'}</li>
+          </ul>
+        </div>
+      </div>
+    `;
+    
+    $('#modalContent').html(content);
+    $('#analysisModal').fadeIn(200);
+    
+    // 渲染趋势图表
+    setTimeout(() => {
+      renderTrendChart(creator, trendData);
+    }, 300);
+  }
+
+  function renderTrendChart(creator, trendData) {
+    const ctx = document.getElementById('trendChart');
+    if (!ctx) return;
+    
+    // 准备数据
+    const labels = ['0806', '0819'];
+    const datasets = [
+      {
+        label: '粉丝数（万）',
+        data: [creator.fans / 10000, trendData.fans / 10000],
+        borderColor: '#4f8cff',
+        backgroundColor: 'rgba(79,140,255,0.1)',
+        tension: 0.3,
+        yAxisID: 'y'
+      },
+      {
+        label: '播放量（万）',
+        data: [creator.views / 10000, trendData.views / 10000],
+        borderColor: '#22c55e',
+        backgroundColor: 'rgba(34,197,94,0.1)',
+        tension: 0.3,
+        yAxisID: 'y'
+      },
+      {
+        label: '完播率（%）',
+        data: [creator.completion * 100, trendData.completion * 100],
+        borderColor: '#f59e0b',
+        backgroundColor: 'rgba(245,158,11,0.1)',
+        tension: 0.3,
+        yAxisID: 'y1'
+      },
+      {
+        label: '互动率（%）',
+        data: [creator.engagement * 100, trendData.engagement * 100],
+        borderColor: '#ef4444',
+        backgroundColor: 'rgba(239,68,68,0.1)',
+        tension: 0.3,
+        yAxisID: 'y1'
+      }
+    ];
+    
+    new Chart(ctx, {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: 'index',
+          intersect: false,
+        },
+        plugins: {
+          legend: {
+            labels: {
+              color: '#e8ecf1'
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: {
+              color: 'rgba(255,255,255,0.1)'
+            },
+            ticks: {
+              color: '#a3acb9'
+            }
+          },
+          y: {
+            type: 'linear',
+            display: true,
+            position: 'left',
+            grid: {
+              color: 'rgba(255,255,255,0.1)'
+            },
+            ticks: {
+              color: '#a3acb9'
+            }
+          },
+          y1: {
+            type: 'linear',
+            display: true,
+            position: 'right',
+            grid: {
+              drawOnChartArea: false,
+            },
+            ticks: {
+              color: '#a3acb9'
+            }
+          }
+        }
+      }
+    });
+  }
+
+  function exportAnalysis() {
+    if (!currentAnalysis) return;
+    
+    const {creator} = currentAnalysis;
+    const filename = `${creator.name}_数据分析_${new Date().toISOString().slice(0,10)}.txt`;
+    const content = `
+PLUSCO MCN 数据分析报告
+====================
+达人：${creator.name}
+分析时间：${new Date().toLocaleString()}
+分析类型：${currentAnalysis.type || currentAnalysis.action}
+
+${$('#modalContent').text()}
+    `;
+    
+    const blob = new Blob([content], {type: 'text/plain'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    
+    alert('分析报告已导出！');
+  }
+
+  // 生成模拟数据
+  function generateMockData() {
+    const mockCreators = [
+      { '账号昵称': '萌叔', '达人类型': '科技数码', '新版画像_男性占比': 0.821, '女性占比': 0.179, '预期播放量': 120000, '预期cpe': 14.3, '预期cpm': 388.9, '粉丝': 222000 },
+      { '账号昵称': '雷神总裁', '达人类型': '科技数码', '新版画像_男性占比': 0.643, '女性占比': 0.357, '预期播放量': 257000, '预期cpe': 6.9, '预期cpm': 77.2, '粉丝': 727000 },
+      { '账号昵称': '朱未有点贵', '达人类型': '科技数码', '新版画像_男性占比': 0.656, '女性占比': 0.344, '预期播放量': 126000, '预期cpe': 9.1, '预期cpm': 149.1, '粉丝': 546000 },
+      { '账号昵称': '无聊的林深', '达人类型': '科技数码', '新版画像_男性占比': 0.778, '女性占比': 0.222, '预期播放量': 61000, '预期cpe': 10.9, '预期cpm': 276.2, '粉丝': 381000 },
+      { '账号昵称': '贝尔叔叔', '达人类型': '科技数码', '新版画像_男性占比': 0.155, '女性占比': 0.845, '预期播放量': 47000, '预期cpe': 8.7, '预期cpm': 317.1, '粉丝': 227000 },
+      { '账号昵称': '老魏蔻蔻', '达人类型': '科技数码', '新版画像_男性占比': 0.85, '女性占比': 0.15, '预期播放量': 75000, '预期cpe': 11.8, '预期cpm': 183.1, '粉丝': 145000 }
+    ];
+    
+    return mockCreators;
+  }
+
+  // Initialize
+  $(function() {
+    console.log('🚀 表格版仪表盘初始化...');
+    loadCreatorsData();
+  });
+</script>
+</body>
+</html> 

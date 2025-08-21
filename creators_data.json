@@ -1,0 +1,367 @@
+{
+  "creators": [
+    {
+      "name": "萌叔",
+      "type": "科技数码",
+      "fans": 222000,
+      "views": 2183000,
+      "cpm": 388.9,
+      "cpe": 14.3,
+      "completion": 0.009,
+      "engagement": 0.015,
+      "demographics": {
+        "gender": {
+          "male": 0.821,
+          "female": 0.179
+        },
+        "age": {
+          "18-23": 0.318,
+          "24-30": 0.384,
+          "31-40": 0.225,
+          "40+": 0.07300000000000001
+        }
+      },
+      "trend_data": {
+        "fans": 223000,
+        "views": 1640000,
+        "completion": 0.009,
+        "engagement": 0.039,
+        "cpm": 101.7,
+        "cpe": 8.0
+      }
+    },
+    {
+      "name": "霸道总柴",
+      "type": "科技数码",
+      "fans": 727000,
+      "views": 437000,
+      "cpm": 77.2,
+      "cpe": 6.9,
+      "completion": 0.003,
+      "engagement": 0.015,
+      "demographics": {
+        "gender": {
+          "male": 0.643,
+          "female": 0.357
+        },
+        "age": {
+          "18-23": 0.24,
+          "24-30": 0.20600000000000002,
+          "31-40": 0.252,
+          "40+": 0.30300000000000005
+        }
+      },
+      "trend_data": {
+        "fans": 725000,
+        "views": 487000,
+        "completion": 0.005,
+        "engagement": 0.012,
+        "cpm": 88.1,
+        "cpe": 6.4
+      }
+    },
+    {
+      "name": "朱朱有点货",
+      "type": "科技数码",
+      "fans": 540000,
+      "views": 219000,
+      "cpm": 149.1,
+      "cpe": 9.1,
+      "completion": 0.005,
+      "engagement": 0.015,
+      "demographics": {
+        "gender": {
+          "male": 0.656,
+          "female": 0.344
+        },
+        "age": {
+          "18-23": 0.225,
+          "24-30": 0.221,
+          "31-40": 0.27399999999999997,
+          "40+": 0.281
+        }
+      },
+      "trend_data": {
+        "fans": 538000,
+        "views": 197000,
+        "completion": 0.002,
+        "engagement": 0.045,
+        "cpm": 175.7,
+        "cpe": 8.4
+      }
+    },
+    {
+      "name": "无聊的林深",
+      "type": "科技数码",
+      "fans": 381000,
+      "views": 341000,
+      "cpm": 276.2,
+      "cpe": 10.9,
+      "completion": 0.006,
+      "engagement": 0.016,
+      "demographics": {
+        "gender": {
+          "male": 0.778,
+          "female": 0.222
+        },
+        "age": {
+          "18-23": 0.425,
+          "24-30": 0.28600000000000003,
+          "31-40": 0.18899999999999997,
+          "40+": 0.1
+        }
+      },
+      "trend_data": {
+        "fans": 380000,
+        "views": 373000,
+        "completion": 0.003,
+        "engagement": 0.004,
+        "cpm": 366.3,
+        "cpe": 22.6
+      }
+    },
+    {
+      "name": "贝尔叔叔",
+      "type": "科技数码",
+      "fans": 221000,
+      "views": 1933000,
+      "cpm": 317.1,
+      "cpe": 8.7,
+      "completion": 0.018,
+      "engagement": 0.083,
+      "demographics": {
+        "gender": {
+          "male": 0.158,
+          "female": 0.842
+        },
+        "age": {
+          "18-23": 0.042,
+          "24-30": 0.535,
+          "31-40": 0.397,
+          "40+": 0.025
+        }
+      },
+      "trend_data": {
+        "fans": 221000,
+        "views": 1852000,
+        "completion": 0.003,
+        "engagement": 0.001,
+        "cpm": 124.0,
+        "cpe": 30.5
+      }
+    },
+    {
+      "name": "老龚鉴货",
+      "type": "科技数码",
+      "fans": 142000,
+      "views": 101000,
+      "cpm": 183.1,
+      "cpe": 11.8,
+      "completion": 0.004,
+      "engagement": 0.015,
+      "demographics": {
+        "gender": {
+          "male": 0.85,
+          "female": 0.15
+        },
+        "age": {
+          "18-23": 0.43700000000000006,
+          "24-30": 0.198,
+          "31-40": 0.17800000000000002,
+          "40+": 0.187
+        }
+      },
+      "trend_data": {
+        "fans": 142000,
+        "views": 104000,
+        "completion": 0.006,
+        "engagement": 0.031,
+        "cpm": 259.4,
+        "cpe": 20.8
+      }
+    },
+    {
+      "name": "marco科技说",
+      "type": "科技数码",
+      "fans": 281000,
+      "views": 392000,
+      "cpm": 11.8,
+      "cpe": 1.7,
+      "completion": 0.01,
+      "engagement": 0.008,
+      "demographics": {
+        "gender": {
+          "male": 0.36,
+          "female": 0.64
+        },
+        "age": {
+          "18-23": 0.271,
+          "24-30": 0.39299999999999996,
+          "31-40": 0.285,
+          "40+": 0.051000000000000004
+        }
+      },
+      "trend_data": {
+        "fans": 280000,
+        "views": 428000,
+        "completion": 0.01,
+        "engagement": 0.008,
+        "cpm": 47.7,
+        "cpe": 5.1
+      }
+    },
+    {
+      "name": "上官先生",
+      "type": "科技数码",
+      "fans": 76000,
+      "views": 162000,
+      "cpm": 216.4,
+      "cpe": 13.7,
+      "completion": 0.01,
+      "engagement": 0.022,
+      "demographics": {
+        "gender": {
+          "male": 0.5,
+          "female": 0.5
+        },
+        "age": {
+          "18-23": 0.2,
+          "24-30": 0.3,
+          "31-40": 0.3,
+          "40+": 0.2
+        }
+      },
+      "trend_data": {
+        "fans": 77000,
+        "views": 242000,
+        "completion": 0.003,
+        "engagement": 0.007,
+        "cpm": 115.1,
+        "cpe": 9.1
+      }
+    },
+    {
+      "name": "王北有点ne",
+      "type": "科技数码",
+      "fans": 112000,
+      "views": 747000,
+      "cpm": 237.2,
+      "cpe": 8.5,
+      "completion": 0.023,
+      "engagement": 0.028,
+      "demographics": {
+        "gender": {
+          "male": 0.765,
+          "female": 0.235
+        },
+        "age": {
+          "18-23": 0.28800000000000003,
+          "24-30": 0.299,
+          "31-40": 0.27399999999999997,
+          "40+": 0.14
+        }
+      },
+      "trend_data": {
+        "fans": 111000,
+        "views": 883000,
+        "completion": 0.022,
+        "engagement": 0.034,
+        "cpm": 1292.7,
+        "cpe": 11.3
+      }
+    },
+    {
+      "name": "小琳黑科技",
+      "type": "科技数码",
+      "fans": 211000,
+      "views": 359000,
+      "cpm": 77.8,
+      "cpe": 7.1,
+      "completion": 0.005,
+      "engagement": 0.004,
+      "demographics": {
+        "gender": {
+          "male": 0.121,
+          "female": 0.879
+        },
+        "age": {
+          "18-23": 0.062,
+          "24-30": 0.426,
+          "31-40": 0.462,
+          "40+": 0.049
+        }
+      },
+      "trend_data": {
+        "fans": 211000,
+        "views": 453000,
+        "completion": 0.005,
+        "engagement": 0.003,
+        "cpm": 18.9,
+        "cpe": 4.9
+      }
+    },
+    {
+      "name": "易膨胀",
+      "type": "科技数码",
+      "fans": 301000,
+      "views": 99000,
+      "cpm": 270.2,
+      "cpe": 9.6,
+      "completion": 0.008,
+      "engagement": 0.01,
+      "demographics": {
+        "gender": {
+          "male": 0.77,
+          "female": 0.23
+        },
+        "age": {
+          "18-23": 0.222,
+          "24-30": 0.245,
+          "31-40": 0.315,
+          "40+": 0.218
+        }
+      },
+      "trend_data": {
+        "fans": 301000,
+        "views": 122000,
+        "completion": 0.007,
+        "engagement": 0.016,
+        "cpm": 104.2,
+        "cpe": 5.3
+      }
+    },
+    {
+      "name": "波仔同学",
+      "type": "科技数码",
+      "fans": 835000,
+      "views": 2332000,
+      "cpm": 41.5,
+      "cpe": 1.1,
+      "completion": 0.045,
+      "engagement": 0.021,
+      "demographics": {
+        "gender": {
+          "male": 0.837,
+          "female": 0.163
+        },
+        "age": {
+          "18-23": 0.545,
+          "24-30": 0.184,
+          "31-40": 0.139,
+          "40+": 0.132
+        }
+      },
+      "trend_data": {
+        "fans": 857000,
+        "views": 3405000,
+        "completion": 0.035,
+        "engagement": 0.022,
+        "cpm": 24.0,
+        "cpe": 0.9
+      }
+    }
+  ],
+  "generated_at": "2025-08-21T17:13:29.723412",
+  "total_count": 12,
+  "data_source": "Excel with trend comparison (0806 vs 0819)"
+}

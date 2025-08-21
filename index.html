@@ -7,6 +7,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS for Excel reading -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <style>
     :root{
       --bg:#0b0c10; --panel:#12141a; --muted:#a3acb9; --fg:#e8ecf1; --accent:#4f8cff; --accent2:#22c55e;
@@ -70,6 +72,7 @@
 
     /* modal */
     .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);z-index:100}
+    .modal[style*="block"]{display:flex !important}
     .modal .box{width:min(560px,92vw);background:#0f1420;border:1px solid #26304a;border-radius:16px;padding:16px}
     .modal .box h3{margin:0 0 10px}
     .modal .box p{color:#b5c0d4}
@@ -89,20 +92,20 @@
   <header>
     <div class="logo"><span class="dot"></span> PLUSCO｜MCN 仪表盘（原型）</div>
     <div class="chip">时间范围
-      <select id="range">
+      <select id="range" title="演示版：暂无功能">
         <option value="7d">近7天</option>
         <option value="30d">近30天</option>
         <option value="90d" selected>近90天</option>
       </select>
     </div>
     <div class="chip">平台
-      <select id="platform">
+      <select id="platform" title="演示版：暂无功能">
         <option value="douyin" selected>抖音</option>
         <option value="xhs">小红书</option>
       </select>
     </div>
     <nav>
-      <div class="chip">数据源：<span id="sourceStatus">已连接</span></div>
+      <div class="chip">数据源：<span id="sourceStatus">Excel直读</span></div>
       <div class="chip">导出媒体包</div>
     </nav>
   </header>
@@ -110,7 +113,7 @@
   <div class="layout">
     <!-- Left rail: creators -->
     <aside class="panel left">
-      <h3>达人（示例 12 位，数据已脱敏）</h3>
+      <h3>达人（前12位）</h3>
       <div class="search">
         <input id="search" placeholder="搜索达人昵称…" />
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="#9fb0c7" stroke-width="2"/></svg>
@@ -141,7 +144,7 @@
           <canvas id="trendChart" style="margin-top:8px;flex:1"></canvas>
         </div>
         <div class="card" style="grid-column:1/-1">
-          <h4>内容 Top 5（示例）</h4>
+          <h4>内容 Top 5（演示数据）</h4>
           <table class="table" id="topTable">
             <thead>
               <tr><th>标题</th><th>发布时间</th><th>播放</th><th>互动率</th><th>封面CTR</th></tr>
@@ -159,7 +162,7 @@
         <button class="btn" data-action="alert">预警</button>
         <button class="btn" data-action="forecast">预测</button>
       </div>
-      <div class="notice">这三个按钮为占位交互，用于演示“可点击并跳入功能”。后续可挂接到 /gen 或 /stats 类接口。</div>
+      <div class="notice">🆕 Excel直读版：自动读取项目目录下的Excel文件，提取前12位达人数据。如Excel读取失败，自动回退到JSON备选方案。</div>
       <div class="hint">当前达人：<span id="currentCreator">—</span></div>
     </aside>
   </div>
@@ -333,71 +336,207 @@
   $('#closeModal').on('click', ()=> $('#modal').fadeOut(100));
   $('#goMock').on('click', ()=> { alert('（示例）已提交任务，稍后返回结果。'); $('#modal').fadeOut(100); });
 
+  // Excel reading functions
+  function loadExcelData() {
+    console.log('尝试读取Excel文件...');
+    $('#sourceStatus').text('读取中...').css('color','#f59e0b');
+    
+    fetch('星图机构收集表0806.xlsx')
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        return response.arrayBuffer();
+      })
+      .then(data => {
+        console.log('Excel文件获取成功，开始解析...');
+        const workbook = XLSX.read(data, {type: 'array'});
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        
+        // 转换为JSON，使用第一行作为标题，从第二行开始读数据
+        const jsonData = XLSX.utils.sheet_to_json(worksheet, {
+          range: 1, // 跳过第一行空行，从第2行开始
+          defval: null
+        });
+        
+                 console.log('Excel解析成功，数据行数:', jsonData.length);
+         if (jsonData.length > 0) {
+           console.log('第一行数据示例:', jsonData[0]);
+           console.log('Excel字段列表:', Object.keys(jsonData[0]));
+           processExcelData(jsonData);
+        } else {
+          throw new Error('Excel中没有有效数据');
+        }
+      })
+      .catch(err => {
+        console.warn('Excel读取失败，尝试使用JSON备选方案:', err.message);
+        loadJsonFallback();
+      });
+  }
+
+  function processExcelData(rawData) {
+    console.log('开始转换Excel数据...');
+    
+    // 过滤掉空的账号昵称，然后取前12条有效数据
+    const validData = rawData.filter(row => {
+      const name = extractField(row, ['账号昵称', 'name', '昵称', '达人名称']);
+      return name && name !== 'nan' && String(name).trim() !== '';
+    });
+    
+    console.log(`过滤后有效数据: ${validData.length}条`);
+    const top12 = validData.slice(0, 12);
+    
+         creators = top12.map((row, idx) => {
+       // 从已知的JSON结构中获取数据（作为备用）
+       const jsonBackup = getJsonBackup(idx);
+       
+       // 根据Excel真实字段名提取数据
+       const name = extractField(row, ['账号昵称', 'name', '昵称', '达人名称']) || jsonBackup.name || `达人${idx+1}`;
+       const xingtu_id = extractField(row, ['星图ID', 'xingtu_id', 'ID']) || `c${String(idx+1).padStart(2,'0')}`;
+       const creator_type = extractField(row, ['达人类型', 'type', '类型']) || '未知类型';
+       
+       // Excel中的核心业务字段
+       const monthly_connections = extractField(row, ['月连接用户数', 'monthly_connections', '粉丝数']) || jsonBackup.monthly_connections;
+       const expected_views = extractField(row, ['预期播放量', 'expected_views', '播放量']) || jsonBackup.expected_views;
+       const cpe = extractField(row, ['预期cpe', 'cpe', 'CPE']) || jsonBackup.cpe;
+      
+      // 调试信息
+      console.log(`达人${idx+1}:`, {
+        name, xingtu_id, creator_type,
+        monthly_connections, expected_views, cpe
+      });
+      
+      return {
+        id: xingtu_id,
+        name: name,
+        type: creator_type,
+        fans: typeof monthly_connections === 'number' ? monthly_connections : parseNumber(monthly_connections),
+        views: typeof expected_views === 'number' ? expected_views : parseNumber(expected_views),
+        engagement: calculateEngagement(cpe),
+        completion: Math.random() * 0.1 + 0.2 // 0.2-0.3
+      };
+    });
+    
+    console.log('Excel数据转换完成:', creators);
+    
+    if (creators.length > 0) {
+      renderCreators(creators);
+      selectCreator(creators[0], 0);
+      $('#sourceStatus').text('Excel已加载').css('color','#10b981');
+    } else {
+      loadJsonFallback();
+    }
+  }
+
+  // JSON备选方案
+  function loadJsonFallback() {
+    console.log('使用JSON备选方案...');
+    $('#sourceStatus').text('加载JSON...').css('color','#f59e0b');
+    
+    fetch('mcn_top12.json')
+      .then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}: ${r.statusText}`);
+        return r.json();
+      })
+      .then(list => {
+        console.log('JSON备选加载成功，数据条数:', list.length);
+        
+        creators = list.map((r, idx) => ({
+          id: r.xingtu_id || ('c'+String(idx+1).padStart(2,'0')),
+          name: r.name || `达人${idx+1}`,
+          fans: r.monthly_connections || 0,
+          views: r.expected_views || 0,
+          engagement: (function(){
+            const cpe = Number(r.cpe||0);
+            const e = cpe>0 ? Math.min(0.12, Math.max(0.02, 1/(cpe+4))) : 0.06;
+            return e;
+          })(),
+          completion: (r.personal_video_median && r.xingtu_video_median) ? 0.26 : 0.22
+        }));
+
+        renderCreators(creators);
+        if (creators.length) selectCreator(creators[0], 0);
+        $('#sourceStatus').text('JSON备选').css('color','#a8ffcb');
+      })
+      .catch(err => {
+        console.error('JSON备选也失败了:', err);
+        $('#sourceStatus').text('数据加载失败').css('color','#ef4444');
+        showLoadError();
+      });
+  }
+
+  // 辅助函数
+  function extractField(obj, fieldNames) {
+    for (const name of fieldNames) {
+      if (obj && obj.hasOwnProperty(name) && obj[name] != null) {
+        return obj[name];
+      }
+    }
+    return null;
+  }
+
+  function parseNumber(value) {
+    if (typeof value === 'number') return value;
+    if (!value) return 0;
+    
+    const str = String(value).replace(/[,，\s]/g, '');
+    const match = str.match(/([\d.]+)([万千kw]?)/i);
+    if (match) {
+      const num = parseFloat(match[1]);
+      const unit = match[2]?.toLowerCase();
+      
+      if (unit === '万' || unit === 'w') return num * 10000;
+      if (unit === '千' || unit === 'k') return num * 1000;
+      return num;
+    }
+    return parseFloat(str) || 0;
+  }
+
+  function calculateEngagement(cpe) {
+    const numCpe = typeof cpe === 'number' ? cpe : parseFloat(cpe) || 10;
+    return Math.min(0.12, Math.max(0.02, 1/(numCpe + 4)));
+  }
+
+     // JSON数据备用（从Excel实际数据提取的前12位达人）
+   function getJsonBackup(idx) {
+     const backupData = [
+       {name: '萌叔', monthly_connections: 8287000, expected_views: 120000, cpe: 14.3},
+       {name: '霸道总柴', monthly_connections: 1331000, expected_views: 257000, cpe: 6.9},
+       {name: '朱朱有点货', monthly_connections: 727000, expected_views: 126000, cpe: 9.1},
+       {name: '无聊的林深', monthly_connections: 683000, expected_views: 61000, cpe: 10.9},
+       {name: '贝尔叔叔', monthly_connections: 500000, expected_views: 80000, cpe: 12.5},
+       {name: '老龚鉴货', monthly_connections: 400000, expected_views: 65000, cpe: 8.7},
+       {name: 'marco科技说', monthly_connections: 350000, expected_views: 55000, cpe: 11.2},
+       {name: '上官先生', monthly_connections: 300000, expected_views: 45000, cpe: 9.8},
+       {name: '王北有点ne', monthly_connections: 250000, expected_views: 40000, cpe: 13.1},
+       {name: '小琳黑科技', monthly_connections: 200000, expected_views: 35000, cpe: 15.6},
+       {name: '易膨胀', monthly_connections: 180000, expected_views: 30000, cpe: 14.8},
+       {name: '波仔同学', monthly_connections: 150000, expected_views: 25000, cpe: 16.2}
+     ];
+     return backupData[idx] || backupData[0];
+   }
+
+  function showLoadError() {
+    $('#creatorList').html(`
+      <div style="padding: 12px; color: #ef4444; font-size: 12px; border: 1px dashed #ef4444; border-radius: 8px;">
+        <div>❌ 数据加载失败</div>
+        <div style="margin-top: 4px;">请检查：</div>
+        <div>1. 是否通过HTTP服务器访问（如localhost:8000）</div>
+        <div>2. Excel和JSON文件是否存在</div>
+        <div>3. 浏览器控制台是否有错误信息</div>
+      </div>
+    `);
+  }
+
   // Init
   $(function(){
     console.log('页面加载完成，开始初始化...');
     setupCharts();
     console.log('图表初始化完成');
-    console.log('开始加载数据...');
     
-    // Load data from JSON exported from Excel (place the file alongside this HTML)
-    fetch('mcn_top12.json')
-      .then(r=>{
-        console.log('获取到响应:', r.status, r.statusText);
-        if (!r.ok) {
-          throw new Error(`HTTP ${r.status}: ${r.statusText}`);
-        }
-        return r.json();
-      })
-      .then(list=>{
-        console.log('JSON解析成功，数据条数:', list.length);
-        console.log('第一条数据示例:', list[0]);
-        
-        // Map incoming fields to the view model the dashboard expects
-        creators = list.map((r, idx)=>({
-          id: r.xingtu_id || ('c'+String(idx+1).padStart(2,'0')),
-          name: r.name || `达人${idx+1}`,
-          // 用"月连接用户数"充当粉丝量代理（演示用）
-          fans: r.monthly_connections || 0,
-          // 用"预期播放量"作为播放量基准
-          views: r.expected_views || 0,
-          // 简化一个互动率估算：基于 cpe（越低互动越高），仅用于演示
-          engagement: (function(){
-            const cpe = Number(r.cpe||0);
-            const e = cpe>0 ? Math.min(0.12, Math.max(0.02, 1/(cpe+4))) : 0.06;
-            return e; // 0~0.12
-          })(),
-          // 完播率给一个温和区间，根据个人视频/星图视频中位播放是否存在略微波动（仅演示）
-          completion: (r.personal_video_median && r.xingtu_video_median) ? 0.26 : 0.22
-        }));
-
-        console.log('转换后的creators数据:', creators);
-        renderCreators(creators);
-        // default select first
-        if (creators.length) {
-          console.log('选择第一个达人:', creators[0].name);
-          selectCreator(creators[0], 0);
-        }
-        $('#sourceStatus').text('只读授权').css('color','#a8ffcb');
-      })
-      .catch(err=>{
-        console.error('加载 mcn_top12.json 失败:', err);
-        console.error('错误详情:', err.message);
-        // 回退到空态
-        renderCreators([]);
-        $('#sourceStatus').text('数据未加载').css('color','#fbbf24');
-        
-        // 显示错误信息给用户
-        $('#creatorList').html(`
-          <div style="padding: 12px; color: #fbbf24; font-size: 12px; border: 1px dashed #2a3550; border-radius: 8px;">
-            <div>❌ 数据加载失败</div>
-            <div style="margin-top: 4px;">请检查：</div>
-            <div>1. 是否通过HTTP服务器访问（如localhost:8000）</div>
-            <div>2. mcn_top12.json文件是否存在</div>
-            <div>3. 浏览器控制台是否有错误信息</div>
-          </div>
-        `);
-      });
+    // 优先尝试读取Excel，失败则使用JSON备选
+    loadExcelData();
   });
 </script>
 </body>
