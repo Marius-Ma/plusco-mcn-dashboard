@@ -202,7 +202,8 @@ def extract_demographics_from_row(ws, row):
     """从指定行提取观众画像数据"""
     demographics = {
         'gender': {'male': 0.5, 'female': 0.5},
-        'age': {'18-23': 0.2, '24-30': 0.3, '31-40': 0.3, '40+': 0.2}
+        'age': {'18-23': 0.2, '24-30': 0.3, '31-40': 0.3, '40+': 0.2},
+        'eight_groups': {}  # 新增八大人群数据
     }
     
     # 🎯 提取性别数据（列19-20）
@@ -273,6 +274,33 @@ def extract_demographics_from_row(ws, row):
             '40+': age_data.get('41-50', 0) + age_data.get('50+', 0.2)
         }
         print(f"  ✅ 年龄数据提取成功")
+    
+    # 🎯 新增：提取八大人群数据（列31-38）
+    eight_groups_data = {}
+    
+    # 八大人群列映射
+    eight_groups_columns = {
+        31: 'Z世代',
+        32: '小镇青年', 
+        33: '新锐白领',
+        34: '都市蓝领',
+        35: '资深中产',
+        36: '小镇中老年',
+        37: '精致妈妈',
+        38: '都市银发'
+    }
+    
+    for col, group_name in eight_groups_columns.items():
+        group_raw = ws.cell(row=row, column=col).value
+        if group_raw:
+            group_percentage = parse_age_percentage(group_raw)
+            if group_percentage > 0:
+                eight_groups_data[group_name] = group_percentage
+                print(f"  👥 {group_name}: {group_percentage*100:.1f}%")
+    
+    if eight_groups_data:
+        demographics['eight_groups'] = eight_groups_data
+        print(f"  ✅ 八大人群数据提取成功")
     
     return demographics
 

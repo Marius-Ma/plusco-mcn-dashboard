@@ -502,7 +502,18 @@
         }
         
       case 'views':
-        if (creator.views > 100000) {
+        // 特殊处理霸道总柴的播放量归因
+        if (creator.name === '霸道总柴') {
+          return {
+            title: '播放量分析',
+            content: [
+              '📈 播放量+8%归因：增长主要来自于达人',
+              '"这是我女朋友七夕给我送的酷炫礼物（飞科商单）"',
+              '播放量超30w。',
+              '优点：节日+送礼场景+高质感拍摄+帅气博主专业讲解。'
+            ]
+          };
+        } else if (creator.views > 100000) {
           return {
             title: '播放量分析',
             content: [
@@ -585,7 +596,7 @@
           return {
             title: 'CPM成本分析',
             content: [
-              '💰 CPM成本控制优秀',
+              '💰 CPM成本控制优秀（成本低）',
               '📈 投放效率很高',
               '🎯 可适度增加投放',
               '💡 ROI表现良好'
@@ -595,7 +606,7 @@
           return {
             title: 'CPM成本分析',
             content: [
-              '💸 CPM成本偏高',
+              '💸 CPM成本偏高（成本高）',
               '🎯 需要优化投放策略',
               '📊 建议测试不同时段',
               '🔍 分析竞品投放方式'
@@ -608,7 +619,7 @@
           return {
             title: 'CPE效率分析',
             content: [
-              '🏆 CPE效率优秀',
+              '🏆 CPE效率优秀（互动成本低）',
               '💰 投放ROI很高',
               '🎯 可扩大投放规模',
               '📈 变现潜力大'
@@ -618,7 +629,7 @@
           return {
             title: 'CPE效率分析',
             content: [
-              '📊 CPE有优化空间',
+              '📊 CPE有优化空间（互动成本高）',
               '💡 建议提升内容质量',
               '🎯 优化互动引导',
               '📱 测试不同内容形式'
@@ -649,7 +660,7 @@
     }
   }
   
-  // 绘制小饼图
+  // 绘制八大人群小饼图
   function drawMiniPie(canvas, demographics) {
     const ctx = canvas.getContext('2d');
     const centerX = 30;
@@ -659,27 +670,63 @@
     // 清空画布
     ctx.clearRect(0, 0, 60, 60);
     
-    // 绘制性别饼图
-    const maleRatio = demographics.gender.male;
-    const femaleRatio = demographics.gender.female;
+    // 八大人群颜色配置
+    const eightGroupsColors = {
+      'Z世代': '#FF6B6B',      // 红色
+      '小镇青年': '#4ECDC4',   // 青色
+      '新锐白领': '#45B7D1',   // 蓝色
+      '都市蓝领': '#96CEB4',   // 绿色
+      '资深中产': '#FFEAA7',   // 黄色
+      '小镇中老年': '#DDA0DD', // 紫色
+      '精致妈妈': '#FFB6C1',   // 粉色
+      '都市银发': '#87CEEB'    // 天蓝色
+    };
     
-    let startAngle = 0;
+    // 获取八大人群数据
+    const eightGroups = demographics.eight_groups || {};
+    const groups = Object.keys(eightGroups);
     
-    // 男性部分（蓝色）
-    const maleAngle = startAngle + (maleRatio * 2 * Math.PI);
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, radius, startAngle, maleAngle);
-    ctx.lineTo(centerX, centerY);
-    ctx.fillStyle = '#4f8cff';
-    ctx.fill();
-    
-    // 女性部分（粉色）
-    const femaleAngle = maleAngle + (femaleRatio * 2 * Math.PI);
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, radius, maleAngle, femaleAngle);
-    ctx.lineTo(centerX, centerY);
-    ctx.fillStyle = '#ff6b9d';
-    ctx.fill();
+    if (groups.length === 0) {
+      // 如果没有八大人群数据，显示默认的性别饼图
+      const maleRatio = demographics.gender.male;
+      const femaleRatio = demographics.gender.female;
+      
+      let startAngle = 0;
+      
+      // 男性部分（蓝色）
+      const maleAngle = startAngle + (maleRatio * 2 * Math.PI);
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, startAngle, maleAngle);
+      ctx.lineTo(centerX, centerY);
+      ctx.fillStyle = '#4f8cff';
+      ctx.fill();
+      
+      // 女性部分（粉色）
+      const femaleAngle = maleAngle + (femaleRatio * 2 * Math.PI);
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, maleAngle, femaleAngle);
+      ctx.lineTo(centerX, centerY);
+      ctx.fillStyle = '#ff6b9d';
+      ctx.fill();
+    } else {
+      // 绘制八大人群饼图
+      let startAngle = 0;
+      
+      groups.forEach((group, index) => {
+        const ratio = eightGroups[group];
+        const color = eightGroupsColors[group] || '#999';
+        
+        const endAngle = startAngle + (ratio * 2 * Math.PI);
+        
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+        ctx.lineTo(centerX, centerY);
+        ctx.fillStyle = color;
+        ctx.fill();
+        
+        startAngle = endAngle;
+      });
+    }
     
     // 添加边框
     ctx.beginPath();
@@ -1126,7 +1173,7 @@
                 <span class="current">¥${creator.cpm.toFixed(1)}</span>
                 <span class="forecast">→¥${(creator.cpm * 0.95).toFixed(1)}</span>
               </div>
-              <div class="delta down">-5.0% vs 上期</div>
+              <div class="delta ${(creator.cpm * 0.95) < creator.cpm ? 'up' : 'down'}">${((creator.cpm * 0.95 - creator.cpm) / creator.cpm * 100).toFixed(1)}% vs 上期</div>
               <div class="cell-attribution">
                 <div class="cell-attribution-title">${cpmAttr.title}</div>
                 ${cpmAttr.content.map(item => `<div>• ${item}</div>`).join('')}
@@ -1139,7 +1186,7 @@
                 <span class="current">¥${creator.cpe.toFixed(1)}</span>
                 <span class="forecast">→¥${(creator.cpe * 1.02).toFixed(1)}</span>
               </div>
-              <div class="delta up">+2.0% vs 上期</div>
+              <div class="delta ${(creator.cpe * 1.02) > creator.cpe ? 'down' : 'up'}">${((creator.cpe * 1.02 - creator.cpe) / creator.cpe * 100).toFixed(1)}% vs 上期</div>
               <div class="cell-attribution">
                 <div class="cell-attribution-title">${cpeAttr.title}</div>
                 ${cpeAttr.content.map(item => `<div>• ${item}</div>`).join('')}
@@ -1149,7 +1196,7 @@
           <td class="demographics-cell">
             <div class="data-cell">
               <canvas class="mini-pie" data-creator="${idx}" width="60" height="60" title="点击查看详细年龄分布"></canvas>
-              <div class="demographics-summary">男${Math.round(creator.demographics.gender.male*100)}% 女${Math.round(creator.demographics.gender.female*100)}%</div>
+              <div class="demographics-summary">八大人群</div>
               <div class="cell-attribution">
                 <div class="cell-attribution-title">${demoAttr.title}</div>
                 ${demoAttr.content.map(item => `<div>• ${item}</div>`).join('')}
@@ -1251,6 +1298,34 @@
     let content = '';
     
     if (type === 'demographics') {
+      // 八大人群颜色配置
+      const eightGroupsColors = {
+        'Z世代': '#FF6B6B',      // 红色
+        '小镇青年': '#4ECDC4',   // 青色
+        '新锐白领': '#45B7D1',   // 蓝色
+        '都市蓝领': '#96CEB4',   // 绿色
+        '资深中产': '#FFEAA7',   // 黄色
+        '小镇中老年': '#DDA0DD', // 紫色
+        '精致妈妈': '#FFB6C1',   // 粉色
+        '都市银发': '#87CEEB'    // 天蓝色
+      };
+      
+      const eightGroups = creator.demographics.eight_groups || {};
+      const groups = Object.keys(eightGroups);
+      
+      let eightGroupsHtml = '';
+      if (groups.length > 0) {
+        eightGroupsHtml = groups.map(group => {
+          const percentage = Math.round(eightGroups[group] * 100);
+          const color = eightGroupsColors[group] || '#999';
+          return `<div style="display:flex;align-items:center;padding:8px;background:rgba(255,255,255,0.05);border-radius:6px;border-left:3px solid ${color};">
+            <span style="display:inline-block;width:12px;height:12px;background:${color};margin-right:8px;border-radius:2px;"></span>
+            <span style="font-weight:500;color:#e8ecf1;">${group}</span>
+            <span style="margin-left:auto;color:#22c55e;font-weight:600;">${percentage}%</span>
+          </div>`;
+        }).join('');
+      }
+      
       content = `
         <h4>👥 观众画像详细分析</h4>
         <div class="chart-container">
@@ -1274,12 +1349,10 @@
             </ul>
           </div>
         </div>
-        <h4>📊 洞察建议</h4>
-        <ul>
-          <li><strong>主要受众：</strong>${creator.demographics.gender.male > 0.6 ? '男性为主' : creator.demographics.gender.female > 0.6 ? '女性为主' : '性别均衡'}</li>
-          <li><strong>年龄特征：</strong>${creator.demographics.age['24-30'] > 0.4 ? '年轻群体占主导' : '年龄分布相对均衡'}</li>
-          <li><strong>内容建议：</strong>针对主要受众群体调整内容风格和话题选择</li>
-        </ul>
+        <h4>👥 八大人群分布</h4>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px;">
+          ${eightGroupsHtml}
+        </div>
       `;
     } else {
       content = `
@@ -1372,37 +1445,77 @@
     if (!ctx) return;
     
     if (type === 'demographics') {
-      // 为用户画像创建饼图
+      // 为用户画像创建八大人群饼图
       const creator = currentAnalysis.creator;
+      const eightGroups = creator.demographics.eight_groups || {};
+      const groups = Object.keys(eightGroups);
       
-      new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-          labels: ['男性', '女性'],
-          datasets: [{
-            data: [
-              Math.round(creator.demographics.gender.male * 100),
-              Math.round(creator.demographics.gender.female * 100)
-            ],
-            backgroundColor: ['#4f8cff', '#ff6b9d'],
-            borderColor: '#333',
-            borderWidth: 2
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: {
-              position: 'bottom',
-              labels: {
-                color: '#e8ecf1',
-                padding: 20
+      // 八大人群颜色配置
+      const eightGroupsColors = {
+        'Z世代': '#FF6B6B',      // 红色
+        '小镇青年': '#4ECDC4',   // 青色
+        '新锐白领': '#45B7D1',   // 蓝色
+        '都市蓝领': '#96CEB4',   // 绿色
+        '资深中产': '#FFEAA7',   // 黄色
+        '小镇中老年': '#DDA0DD', // 紫色
+        '精致妈妈': '#FFB6C1',   // 粉色
+        '都市银发': '#87CEEB'    // 天蓝色
+      };
+      
+      if (groups.length > 0) {
+        // 显示八大人群饼图
+        new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: groups,
+            datasets: [{
+              data: groups.map(group => Math.round(eightGroups[group] * 100)),
+              backgroundColor: groups.map(group => eightGroupsColors[group] || '#999'),
+              borderColor: '#333',
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: false  // 隐藏图例，因为下面有文字说明
               }
             }
           }
-        }
-      });
+        });
+      } else {
+        // 如果没有八大人群数据，显示性别饼图
+        new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: ['男性', '女性'],
+            datasets: [{
+              data: [
+                Math.round(creator.demographics.gender.male * 100),
+                Math.round(creator.demographics.gender.female * 100)
+              ],
+              backgroundColor: ['#4f8cff', '#ff6b9d'],
+              borderColor: '#333',
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  color: '#e8ecf1',
+                  padding: 20
+                }
+              }
+            }
+          }
+        });
+      }
     } else {
       // 其他类型显示趋势图
       const labels = Array.from({length: 14}, (_, i) => `${i+1}日`);
